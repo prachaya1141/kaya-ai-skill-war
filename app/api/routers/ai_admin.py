@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 
-from app.ai import settings
+from app.ai import settings, training
 from app.api.deps import Admin, Anyone
 from app.core import db
 from app.core.errors import AppError
@@ -45,3 +45,20 @@ def traces(user: Admin):
                     "total_ms": sum(r["duration_ms"] or 0 for r in s), "ok": all(r["ok"] for r in s),
                     "steps": [{**r, "ok": bool(r["ok"])} for r in s]})
     return out
+
+
+@router.get("/api/admin/training")
+def training_list(user: Admin):
+    return {"summary": training.summary(), "items": training.list_samples(), "settings": settings.get()}
+
+
+@router.post("/api/admin/training/{sample_id}")
+def training_set(sample_id: int, body: dict, user: Admin):
+    row = db.one("SELECT id, verified FROM training_samples WHERE id=?", (sample_id,))
+    if not row:
+        raise AppError(404, "ไม่พบตัวอย่างนี้ รีเฟรชหน้าแล้วลองใหม่")
+    use = bool(body.get("approved"))
+    if use and not row["verified"]:
+        raise AppError(422, "ตัวอย่างนี้ยังไม่ผ่านการตรวจรับของจริงโดยคนขับ จึงยังใช้สอน AI ไม่ได้")
+    db.run("UPDATE training_samples SET approved=? WHERE id=?", (1 if use else 0, sample_id))
+    return next(x for x in training.list_samples(500) if x["id"] == sample_id)

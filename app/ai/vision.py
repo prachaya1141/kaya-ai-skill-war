@@ -101,13 +101,14 @@ def _manual(notes, mode="manual"):
         "notes": notes, "examples_used": 0, "hints_used": 0}
 
 
-def analyze_photo(photo_id, user_id, trace_id=None) -> dict:
+def analyze_photo(photo_id, user_id, trace_id=None, examples=(), hints=()) -> dict:
     row = db.one("SELECT image, thumb FROM photos WHERE id=?", (photo_id,))
     if not row:
         return _manual(["ไม่พบรูป กรุณาอัปโหลดใหม่"])
     img = row.get("image") or row.get("thumb")
+    extra = ("คำใบ้จากข้อมูลที่คนยืนยันแล้ว (ใช้ประกอบเท่านั้น ให้ยึดสิ่งที่เห็นในรูป):\n" + "\n".join("- " + h for h in hints)) if hints else ""
     res = provider.call("vision", Analysis, SYSTEM, "นับถุงและวัสดุในรูปนี้", image=img, user_id=user_id,
-                        trace_id=trace_id, step="classify", summary="อ่านรูปแยกถุงและนับชิ้น")
+                        examples=[(e["image"], e["answer"]) for e in examples], system_extra=extra, trace_id=trace_id, step="classify", summary="อ่านรูปแยกถุงและนับชิ้น")
     if not res["ok"]:
         notes = []
         if res["provider"] == "none":
@@ -124,4 +125,4 @@ def analyze_photo(photo_id, user_id, trace_id=None) -> dict:
         out["model"] = res["model"]
         return out
     return {"mode": mode, "model": res["model"], "bags": bags, "notes": notes, "summary": res["parsed"].summary,
-            "ms": res["ms"], "examples_used": 0, "hints_used": 0}
+            "ms": res["ms"], "examples_used": len(examples), "hints_used": len(hints)}

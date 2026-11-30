@@ -1,13 +1,14 @@
 from fastapi import APIRouter, File, Response, UploadFile
 
-from app.ai import jobs, pipeline, provider
+from app.ai import jobs, pipeline, provider, training
 from app.api.deps import Anyone, Member
-from app.core import db
+from app.core import bg, db
 from app.core.errors import AppError
 from app.services import photos
 
 router = APIRouter()
 MAX_FILES = 8
+bg.spawn(provider.warm)  # อุ่นโมเดลตอนแอปเริ่ม
 
 
 def _run(photo_ids, user_id):
@@ -63,7 +64,7 @@ def analyze_events(job_id: str, user: Anyone):
 @router.get("/api/ai/status")
 def ai_status(user: Anyone):
     s = provider.status()
-    return {k: s[k] for k in ("provider", "model", "ok", "problem", "fix", "reachable", "has_model", "warn_local")} | {"settings": s["settings"]}
+    return {k: s[k] for k in ("provider", "model", "ok", "problem", "fix", "reachable", "has_model", "warn_local")} | {"settings": s["settings"], "examples": training.summary()["approved"]}
 
 
 @router.get("/api/photos/{photo_id}.jpg")
