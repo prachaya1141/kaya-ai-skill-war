@@ -46,3 +46,18 @@ def parse_rules(text, vehicle_ids):
     if has(_REPLAN) or has(_WEATHER):
         return {"action": "replan", "vehicle_id": None, "reason": t}
     return {"action": "unknown", "vehicle_id": None, "reason": t}
+
+
+def propose(text, d, user_id=None):
+    """W2: เสนอคำสั่งด้วยตัวแปลงแบบกฎ (ไม่ใช่ AI) · W3 แทนด้วย run_command"""
+    from app.core import db
+    vids = [v["id"] for v in db.q("SELECT id FROM vehicles ORDER BY id")]
+    p = parse_rules(text, vids)
+    names = {v["id"]: v["name"] for v in db.q("SELECT id,name FROM vehicles")}
+    label = {"deactivate_vehicle": "ปิดรถ", "activate_vehicle": "เปิดรถ", "replan": "จัดเส้นทางใหม่"}
+    if p["action"] == "unknown":
+        explanation = "ตัวแปลงแบบกฎไม่เข้าใจคำสั่งนี้ ลองระบุหมายเลขรถ เช่น \"รถคันที่ 2 เสีย\""
+    else:
+        v = f" {names.get(p['vehicle_id'], '')}" if p["vehicle_id"] is not None else ""
+        explanation = f"เสนอ: {label[p['action']]}{v} แล้วจัดเส้นทางวันที่ {d} ใหม่ กดยืนยันเพื่อดำเนินการ"
+    return {**p, "explanation": explanation, "mode": "rules", "date": d, "steps": [], "trace_id": None}
