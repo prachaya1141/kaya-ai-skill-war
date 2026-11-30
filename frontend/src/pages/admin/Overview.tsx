@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import Shell from "../../components/Shell";
 import FinanceCard from "../../components/FinanceCard";
-import { Badge, Card, DemoBadge, ErrorBox, Loading, Stat } from "../../components/ui";
+import { Badge, Card, DemoBadge, ErrorBox, FlagBadge, Loading, Stat } from "../../components/ui";
 import { useLive, useLoad } from "../../lib/hooks";
 import type { Meta } from "../../lib/types";
 import type { AiStatus, Dashboard, Finance } from "../../lib/types/B-dash";
@@ -30,7 +30,7 @@ export default function AdminOverview() {
         {!D && dash.loading && <Loading />}
         {D && (
           <>
-            <div className="flex items-center gap-2 text-sm text-slate-600">วันนี้ {d} {demo && <DemoBadge />}</div>
+            <div className="flex items-center gap-2 text-sm text-slate-300">วันนี้ {d} {demo && <DemoBadge />}</div>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
               <Stat label="คำขอวันนี้" value={D.requests.length} />
               <Stat label="จุดรับ" value={D.summary.stops} />
@@ -55,10 +55,10 @@ export default function AdminOverview() {
           {nothing && <div className="text-sm text-slate-500">ไม่มีรายการที่ต้องดูแลตอนนี้</div>}
           <ul className="text-sm space-y-1">
             {flaggedReq.map((r) => (
-              <li key={`r${r.id}`}>คำขอ #{r.id} {r.member} {r.is_demo && <DemoBadge />}: <span className="text-amber-800">{r.flags.join(", ")}</span></li>
+              <li key={`r${r.id}`}>คำขอ #{r.id} {r.member} {r.is_demo && <DemoBadge />}: <span className="inline-flex flex-wrap gap-1 align-middle">{r.flags.map((f) => <FlagBadge key={f} flag={f} />)}</span></li>
             ))}
             {flaggedDrop.map((x) => (
-              <li key={`d${x.id}`}>ใบส่งของ #{x.id} {x.partner_name} {x.is_demo && <DemoBadge />}: <span className="text-amber-800">{x.flags.join(", ")}</span></li>
+              <li key={`d${x.id}`}>ใบส่งของ #{x.id} {x.partner_name} {x.is_demo && <DemoBadge />}: <span className="inline-flex flex-wrap gap-1 align-middle">{x.flags.map((f) => <FlagBadge key={f} flag={f} />)}</span></li>
             ))}
             {offVeh.map((v) => (
               <li key={`v${v.id}`}>{v.name} ปิดอยู่{v.inactive_reason ? `: ${v.inactive_reason}` : ""}</li>

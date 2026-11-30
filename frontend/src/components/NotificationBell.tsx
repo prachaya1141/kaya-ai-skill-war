@@ -46,7 +46,7 @@ export default function NotificationBell({ dark = false }: { dark?: boolean }) {
       {open && (
         <div className="absolute right-0 mt-2 w-72 max-h-96 overflow-auto rounded-xl bg-white text-slate-900 border shadow-lg z-[1000]">
           {perm === "default" && (
-            <button onClick={askPerm} className="block w-full text-left p-3 text-sm text-emerald-700 border-b bg-emerald-50">เปิดการแจ้งเตือนของเครื่อง</button>
+            <button onClick={askPerm} className="block w-full text-left p-3 text-sm text-emerald-800 border-b bg-emerald-50">เปิดการแจ้งเตือนของเครื่อง</button>
           )}
           {list.length === 0 && <div className="p-4 text-sm text-slate-500">ยังไม่มีการแจ้งเตือน</div>}
           {list.map((n) => (

@@ -68,7 +68,7 @@ export default function AdminDispatch() {
             <Stat label="ระยะรวม" value={`${D.summary.km} กม.`} hint={D.summary.baseline_km ? `เดิม ${D.summary.baseline_km} กม.` : undefined} />
             <Stat label="สั้นลง" value={D.summary.saved_pct != null ? `${D.summary.saved_pct}%` : "-"} />
           </div>
-          <div className={`rounded-2xl border p-3 text-sm ${D.checks.ok ? "bg-emerald-50 border-emerald-200" : "bg-red-50 border-red-300 text-red-800"}`}>
+          <div className={`rounded-2xl border p-3 text-sm ${D.checks.ok ? "bg-emerald-50 border-emerald-200 text-emerald-900" : "bg-red-50 border-red-300 text-red-900"}`}>
             <div className="font-medium">{D.checks.ok ? "ตรวจแผนผ่าน" : "แผนมีปัญหา"}</div>
             {D.checks.problems.map((p, i) => <div key={i}>• {p}</div>)}
             {D.checks.notes.map((p, i) => <div key={i} className="text-slate-600">· {p}</div>)}
