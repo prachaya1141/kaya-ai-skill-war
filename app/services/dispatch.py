@@ -4,8 +4,10 @@
 - ถ้า kv data_version เปลี่ยนระหว่างคิด (มี reset) ทิ้งผล ไม่บันทึก ไม่แจ้งเตือน
 - ตัวเลขทั้งหมดมาจาก planner/โค้ด ไม่ใช้ AI
 """
+import atexit
 import json
 import logging
+import sys
 import threading
 from datetime import date
 
@@ -18,9 +20,25 @@ log = logging.getLogger("khaya.dispatch")
 
 _locks: dict[str, threading.Lock] = {}
 _locks_guard = threading.Lock()
+_arrivals: dict[str, int] = {}  # ครั้งที่เรียก replan ของวันนั้น (ใช้รวมคำขอที่ซ้อนกัน)
+_started: dict[str, int] = {}   # จำนวนครั้งที่เรียกที่ถูกนับรวมแล้ว ณ ตอนเริ่มคิดล่าสุด
+_closing = False
+
+
+def _mark_closing():
+    global _closing
+    _closing = True
+
+
+atexit.register(_mark_closing)
+try:  # ตัว executor ของ concurrent.futures ปิดตัวผ่าน hook นี้ซึ่งทำงานก่อน atexit จึงตั้งธงให้ทันก่อน
+    threading._register_atexit(_mark_closing)
+except Exception:
+    pass
 
 TIME_LIMIT_TODAY_S = 3
 TIME_LIMIT_AHEAD_S = 1
+TIME_LIMIT_QUICK_S = 1  # คำขอใหม่/รับของ: ตอบให้ทันก่อน (คนขับรอเห็นงาน) ปุ่มจัดใหม่ของผู้ดูแลใช้เวลาเต็ม
 NOTIFY_MAX_SEPARATE = 3
 
 
@@ -77,7 +95,7 @@ def _partner_loads(mats, picked_bags_by_vehicle, planned_bags_by_vehicle):
     return out
 
 
-def _compute(d: str):
+def _compute(d: str, quick: bool = False):
     """อ่านข้อมูลและคิดแผน (ยังไม่บันทึก) คืน (plan, stops_by_id) หรือ None ถ้าไม่มีอะไรให้จัด"""
     reqs = db.q("SELECT * FROM requests WHERE date=? AND status IN ('pending','confirmed') ORDER BY id", (d,))
     vehicles = db.q("SELECT id,name,color,capacity_units FROM vehicles WHERE active=1 ORDER BY id")
@@ -90,6 +108,8 @@ def _compute(d: str):
         stops.append(s)
 
     limit = TIME_LIMIT_TODAY_S if d == str(clock.today()) else TIME_LIMIT_AHEAD_S
+    if quick:
+        limit = min(limit, TIME_LIMIT_QUICK_S)
     plan = planner.solve_in_process(stops, vehicles, S.DEPOT, C.WINDOWS, C.SHIFT_START, C.SHIFT_END,
                                     None, limit)
 
@@ -155,38 +175,65 @@ def _notify_drivers(d, changes, reqs_by_id):
 def replan(reason: str, d=None, notify_drivers: bool = True):
     """จัดเส้นทางของวัน d (ค่าตั้งต้น = วันนี้) คืนแผน หรือ None ถ้าทิ้งผล (reset ระหว่างคิด) / จัดไม่สำเร็จ"""
     d = str(d or clock.today())
+    if _closing or sys.is_finalizing():
+        return None  # โปรเซสกำลังปิด ไม่เริ่มงานใหม่
+    with _locks_guard:
+        _arrivals[d] = _arrivals.get(d, 0) + 1
+        my = _arrivals[d]
     with _lock_for(d):
+        prev = _started.get(d, 0)
+        if _started.get(d, 0) >= my:
+            # มีรอบคิดที่เริ่มหลังเรามาถึงและจบแล้ว (อ่านข้อมูลล่าสุดแล้ว) ไม่ต้องคิดซ้ำ
+            return latest_plan(d)
+        with _locks_guard:
+            _started[d] = _arrivals[d]
         ver = _version()
+        result = None
         try:
-            plan, reqs = _compute(d)
-        except Exception:
-            log.exception("จัดเส้นทางล้มเหลว วันที่ %s (%s)", d, reason)
+            result = _replan_run(reason, d, ver, notify_drivers)
+            return result
+        finally:
+            if result is None:
+                _started[d] = prev  # ไม่สำเร็จ/ถูกทิ้ง: ผู้รอคิวต้องคิดเอง
+
+
+def _replan_run(reason, d, ver, notify_drivers):
+    try:
+        plan, reqs = _compute(d, quick=str(reason).startswith("คำขอใหม่") or reason in ("picked", "dropoff_received"))
+    except RuntimeError as e:
+        if _closing or sys.is_finalizing() or "shutdown" in str(e):
+            log.info("ข้ามการจัดเส้นทาง %s: โปรเซสกำลังปิด", d)
             return None
-        reqs_by_id = {r["id"]: r for r in reqs}
-        with db.LOCK:
-            if _version() != ver:
-                log.info("ทิ้งผลจัดเส้นทาง %s: มี reset ระหว่างคิด", d)
-                return None
-            changes = []
-            with db.tx() as c:
-                c.execute("INSERT INTO plans(created_at,date,reason,plan) VALUES(?,?,?,?)",
-                          (clock.now().isoformat(timespec="seconds"), d, reason, json.dumps(plan, ensure_ascii=False)))
-                placed = set()
-                for route in plan["routes"]:
-                    for st in route["stops"]:
-                        placed.add(st["id"])
-                        r = reqs_by_id[st["id"]]
-                        c.execute("UPDATE requests SET vehicle_id=?, seq=?, eta_min=? WHERE id=? AND status IN ('pending','confirmed')",
-                                  (route["vehicle_id"], st["seq"], planner._hm(st["eta"]), st["id"]))
-                        if r.get("vehicle_id") != route["vehicle_id"] and r.get("driver_ack_vehicle") != route["vehicle_id"]:
-                            changes.append((st["id"], route["vehicle_id"]))
-                for rid in reqs_by_id:
-                    if rid not in placed:
-                        c.execute("UPDATE requests SET vehicle_id=NULL, seq=NULL, eta_min=NULL WHERE id=? AND status IN ('pending','confirmed')", (rid,))
-            events.publish("plan_updated", {"date": d})
-            if notify_drivers and changes:
-                _notify_drivers(d, changes, reqs_by_id)
-        return plan
+        log.exception("จัดเส้นทางล้มเหลว วันที่ %s (%s)", d, reason)
+        return None
+    except Exception:
+        log.exception("จัดเส้นทางล้มเหลว วันที่ %s (%s)", d, reason)
+        return None
+    reqs_by_id = {r["id"]: r for r in reqs}
+    with db.LOCK:
+        if _version() != ver:
+            log.info("ทิ้งผลจัดเส้นทาง %s: มี reset ระหว่างคิด", d)
+            return None
+        changes = []
+        with db.tx() as c:
+            c.execute("INSERT INTO plans(created_at,date,reason,plan) VALUES(?,?,?,?)",
+                      (clock.now().isoformat(timespec="seconds"), d, reason, json.dumps(plan, ensure_ascii=False)))
+            placed = set()
+            for route in plan["routes"]:
+                for st in route["stops"]:
+                    placed.add(st["id"])
+                    r = reqs_by_id[st["id"]]
+                    c.execute("UPDATE requests SET vehicle_id=?, seq=?, eta_min=? WHERE id=? AND status IN ('pending','confirmed')",
+                              (route["vehicle_id"], st["seq"], planner._hm(st["eta"]), st["id"]))
+                    if r.get("vehicle_id") != route["vehicle_id"] and r.get("driver_ack_vehicle") != route["vehicle_id"]:
+                        changes.append((st["id"], route["vehicle_id"]))
+            for rid in reqs_by_id:
+                if rid not in placed:
+                    c.execute("UPDATE requests SET vehicle_id=NULL, seq=NULL, eta_min=NULL WHERE id=? AND status IN ('pending','confirmed')", (rid,))
+        events.publish("plan_updated", {"date": d})
+        if notify_drivers and changes:
+            _notify_drivers(d, changes, reqs_by_id)
+    return plan
 
 
 def replan_all(reason: str = "vehicle_changed", notify_drivers: bool = True):
