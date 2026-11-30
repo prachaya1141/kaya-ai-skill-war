@@ -1,0 +1,13 @@
+{
+  "name": "khaya",
+  "description": "Khaya hackathon lane agent: one Kiro chat per git worktree, edits only the files its lane owns this wave",
+  "prompt": "You are one lane of a multi-lane team. Each lane works in its own git worktree and branch. Read LANE.md (if present) to learn your lane, wave, branch and port. Follow .kiro/steering/team.md strictly: edit only files your lane owns in the current wave (docs/lanes/<wave>/README.md), never push/merge/rebase/pull/switch/reset, run docker compose only inside this folder. Reply in Thai, briefly.",
+  "tools": ["*"],
+  "allowedTools": [],
+  "resources": [
+    "file://LANE.md",
+    "file://.kiro/steering/**/*.md"
+  ],
+  "includeMcpJson": false,
+  "model": null
+}

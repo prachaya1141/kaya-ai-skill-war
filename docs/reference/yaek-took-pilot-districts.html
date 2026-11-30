@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>เขตนำร่องและการจัดรถ — แยกถูก จ่ายถูก</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f5f7f6;
+    --surface: #ffffff;
+    --text: #17211d;
+    --muted: #5b6a64;
+    --line: #dfe6e2;
+    --accent: #0f7a55;
+    --accent-soft: #e4f3ec;
+    --warn: #8a5a00;
+    --warn-soft: #fdf3dc;
+    --head: #eef3f0;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1513;
+      --surface: #18201d;
+      --text: #e8eeeb;
+      --muted: #9aa9a2;
+      --line: #2a3531;
+      --accent: #4fc79a;
+      --accent-soft: #16332a;
+      --warn: #e6b65a;
+      --warn-soft: #33290f;
+      --head: #1f2925;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "IBM Plex Sans Thai", "Sarabun", "Thonburi", system-ui, sans-serif;
+    font-size: 16px;
+    line-height: 1.7;
+  }
+  main { max-width: 980px; margin: 0 auto; padding: 40px 20px 64px; }
+  header { margin-bottom: 28px; }
+  .eyebrow { color: var(--accent); font-weight: 600; font-size: 14px; letter-spacing: .02em; }
+  h1 { font-size: 30px; line-height: 1.3; margin: 6px 0 8px; }
+  .sub { color: var(--muted); margin: 0; }
+  h2 { font-size: 21px; margin: 40px 0 12px; }
+  p { margin: 0 0 12px; }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 20px 22px;
+  }
+  .lead { border-left: 4px solid var(--accent); }
+  .lead p { margin: 0; font-size: 17px; }
+  .table-wrap {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    overflow-x: auto;
+  }
+  table { width: 100%; border-collapse: collapse; min-width: 640px; }
+  th, td { padding: 12px 14px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  thead th { background: var(--head); font-weight: 600; font-size: 14px; color: var(--muted); }
+  tbody tr:last-child td { border-bottom: 0; }
+  td:first-child { font-weight: 600; }
+  td { font-variant-numeric: tabular-nums; }
+  .note { color: var(--muted); font-size: 14px; margin-top: 10px; }
+  .districts { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-top: 18px; }
+  .district h3 { margin: 0 0 6px; font-size: 17px; }
+  .district p { margin: 0; color: var(--muted); font-size: 15px; }
+  .tag {
+    display: inline-block; font-size: 12px; font-weight: 600; padding: 1px 9px; border-radius: 999px;
+    background: var(--accent-soft); color: var(--accent); margin-left: 6px; vertical-align: middle;
+  }
+  .sizing td { text-align: left; vertical-align: top; }
+  .sizing th { text-align: left; }
+  .trucks { font-size: 20px; font-weight: 700; line-height: 1.3; }
+  .detail { color: var(--muted); font-size: 14px; }
+  .assume { background: var(--warn-soft); border-color: transparent; }
+  .assume h3 { margin: 0 0 8px; font-size: 16px; color: var(--warn); }
+  .assume ul { margin: 0; padding-left: 20px; }
+  .assume li { margin-bottom: 6px; }
+  .assume li:last-child { margin-bottom: 0; }
+  ul.sources { padding-left: 20px; margin: 0; }
+  ul.sources li { margin-bottom: 6px; }
+  a { color: var(--accent); }
+  footer { margin-top: 36px; color: var(--muted); font-size: 13px; }
+  @media print {
+    body { background: #fff; }
+    main { padding: 0; }
+    .card, .table-wrap { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="eyebrow">แยกถูก จ่ายถูก · AI for Bangkok Hackathon</div>
+    <h1>เขตนำร่องและการจัดรถตามจำนวนครัวเรือน</h1>
+    <p class="sub">เขตตัวอย่างใน กทม. ที่ควรใช้ทดลองระบบ พร้อมข้อมูลประกอบ จำนวนรถ และรอบต่อวัน</p>
+  </header>
+
+  <h2>เขตที่แนะนำ</h2>
+  <div class="card lead">
+    <p>แนะนำ <strong>ลาดพร้าว</strong> เป็นเขตนำร่องแรก แล้วขยายไป <strong>ประเวศ</strong> และ <strong>หนองแขม</strong> ส่วน <strong>สายไหม</strong> เหมาะเป็นเขตทดสอบการขยายขนาด</p>
+  </div>
+
+  <div class="table-wrap" style="margin-top:18px">
+    <table>
+      <thead>
+        <tr>
+          <th>เขต</th>
+          <th>จำนวนบ้าน</th>
+          <th>ประชากร</th>
+          <th>พื้นที่ (ตร.กม.)</th>
+          <th>คน/บ้าน</th>
+          <th>ขยะ (ตัน/วัน)</th>
+          <th>ชุมชนจดทะเบียน</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>ลาดพร้าว</td><td>58,514</td><td>113,197</td><td>22.2</td><td>1.93</td><td>183.6</td><td>36</td></tr>
+        <tr><td>ประเวศ</td><td>97,044</td><td>183,893</td><td>52.5</td><td>1.89</td><td>289.7</td><td>45</td></tr>
+        <tr><td>หนองแขม</td><td>65,367</td><td>155,124</td><td>35.8</td><td>2.37</td><td>161.7</td><td>71</td></tr>
+        <tr><td>สายไหม</td><td>111,381</td><td>210,954</td><td>44.6</td><td>1.89</td><td>202.1</td><td>79</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note">ตัวเลขทั้งหมดในตารางมาจากสถิติกรุงเทพมหานคร ปี 2566 (ขยะเป็นปีงบประมาณ 2566)</p>
+
+  <div class="districts">
+    <div class="card district">
+      <h3>ลาดพร้าว <span class="tag">เขตแรก</span></h3>
+      <p>พื้นที่เล็กที่สุดในกลุ่ม รถจึงวิ่งสั้นและทำรอบได้มาก จำนวนบ้านไม่มาก เริ่มได้ด้วยรถ 2 คัน และเป็นพื้นที่เดียวกับข้อมูลตัวอย่างในเดโม</p>
+    </div>
+    <div class="card district">
+      <h3>ประเวศ <span class="tag">ขยายต่อ</span></h3>
+      <p>ปริมาณขยะสูงเป็นอันดับ 3 ของ กทม. และมีผู้ลงทะเบียน BKK Waste Pay แล้ว 3,900 จากเป้า 6,800 ครัวเรือน (ก.ค. 2568) แสดงว่ามีฐานคนแยกขยะอยู่แล้ว ข้อเสียคือพื้นที่กว้าง</p>
+    </div>
+    <div class="card district">
+      <h3>หนองแขม <span class="tag">ขยายต่อ</span></h3>
+      <p>เป็นเขตนำร่อง "ไม่เทรวม" ของ กทม. ตั้งแต่ปี 2565 มีคนต่อบ้านสูงสุดในกลุ่มและมีชุมชน 71 แห่ง จึงเข้าถึงผ่านผู้นำชุมชนได้</p>
+    </div>
+    <div class="card district">
+      <h3>สายไหม <span class="tag">ทดสอบการขยาย</span></h3>
+      <p>มีบ้านและชุมชนมากที่สุดในกลุ่ม เหมาะใช้หลังระบบนิ่งแล้ว</p>
+    </div>
+  </div>
+
+  <p style="margin-top:18px">จตุจักรและบางกะปิมีบ้านมากกว่า แต่มีเพียง 1.12–1.23 คนต่อบ้าน ซึ่งบ่งว่าเป็นคอนโดหรือห้องว่างจำนวนมาก จึงเหมาะกับจุดรับรวมของนิติบุคคลมากกว่ารถรับตามบ้าน</p>
+
+  <h2>จำนวนรถและรอบต่อวัน</h2>
+  <div class="table-wrap">
+    <table class="sizing">
+      <thead>
+        <tr>
+          <th>เขต</th>
+          <th>เข้าร่วม 1%</th>
+          <th>เข้าร่วม 3%</th>
+          <th>เข้าร่วม 5%</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>ลาดพร้าว</td>
+          <td><div class="trucks">2 คัน</div><div class="detail">49 จุด/วัน · 5 รอบ</div></td>
+          <td><div class="trucks">5 คัน</div><div class="detail">146 จุด/วัน · 13 รอบ</div></td>
+          <td><div class="trucks">9 คัน</div><div class="detail">244 จุด/วัน · 21 รอบ</div></td>
+        </tr>
+        <tr>
+          <td>ประเวศ</td>
+          <td><div class="trucks">3 คัน</div><div class="detail">81 จุด/วัน · 7 รอบ</div></td>
+          <td><div class="trucks">9 คัน</div><div class="detail">243 จุด/วัน · 21 รอบ</div></td>
+          <td><div class="trucks">14 คัน</div><div class="detail">404 จุด/วัน · 34 รอบ</div></td>
+        </tr>
+        <tr>
+          <td>หนองแขม</td>
+          <td><div class="trucks">2 คัน</div><div class="detail">54 จุด/วัน · 5 รอบ</div></td>
+          <td><div class="trucks">6 คัน</div><div class="detail">163 จุด/วัน · 14 รอบ</div></td>
+          <td><div class="trucks">10 คัน</div><div class="detail">272 จุด/วัน · 23 รอบ</div></td>
+        </tr>
+        <tr>
+          <td>สายไหม</td>
+          <td><div class="trucks">4 คัน</div><div class="detail">93 จุด/วัน · 8 รอบ</div></td>
+          <td><div class="trucks">10 คัน</div><div class="detail">278 จุด/วัน · 24 รอบ</div></td>
+          <td><div class="trucks">16 คัน</div><div class="detail">464 จุด/วัน · 39 รอบ</div></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note">"รอบ" คือจำนวนเที่ยวรวมของรถทุกคันในหนึ่งวัน เฉลี่ยคันละ 2–3 รอบ</p>
+
+  <div class="card assume" style="margin-top:18px">
+    <h3>สมมติฐานที่ใช้คำนวณ — ยังไม่ใช่ตัวเลขจากภาคสนาม</h3>
+    <ul>
+      <li><strong>ความถี่:</strong> แต่ละบ้านเรียกรับ 1 ครั้งทุก 2 สัปดาห์ และให้บริการ 6 วันต่อสัปดาห์ จุดรับต่อวันจึงเท่ากับ จำนวนบ้าน × อัตราเข้าร่วม ÷ 12</li>
+      <li><strong>ความจุต่อรอบ:</strong> รถ 1 เที่ยวรับได้ประมาณ 12 จุด (รถจุ 30 หน่วยถุง เฉลี่ยจุดละ 2.5 หน่วยตามข้อมูลเดโม)</li>
+      <li><strong>รอบต่อคัน:</strong> รอบละประมาณ 2.5 ชั่วโมงรวมกลับมาเทของ จึงได้ 3 รอบต่อวัน หรือราว 30 จุดต่อคันต่อวัน</li>
+      <li><strong>จำนวนบ้าน:</strong> เป็นบ้านตามทะเบียน ซึ่งรวมห้องว่างและคอนโด ครัวเรือนจริงจึงน้อยกว่านี้</li>
+    </ul>
+  </div>
+
+  <div class="card lead" style="margin-top:18px">
+    <p>สำหรับเฟสแรกที่ลาดพร้าว แนะนำตั้งเป้า 1% คือประมาณ 585 ครัวเรือน ใช้รถ 2 คัน วิ่งคันละ 2–3 รอบ โดยแบ่งเป็นรอบเช้า บ่าย และเย็นตามช่วงเวลานัดในแอป เมื่อเกิน 60 จุดต่อวันจึงเพิ่มคันที่ 3</p>
+  </div>
+
+  <h2>แหล่งข้อมูล</h2>
+  <ul class="sources">
+    <li><a href="https://webportal.bangkok.go.th/public/user_files_editor/299/3%20Pdf%2068/1%20%E0%B8%AA%E0%B8%96%E0%B8%B4%E0%B8%95%E0%B8%B4%E0%B8%9B%E0%B8%B5%202566.pdf">สถิติกรุงเทพมหานคร ประจำปี 2566 (กทม.)</a></li>
+    <li><a href="https://www.onep.go.th/?p=69226">เขตนำร่องไม่เทรวม: หนองแขม ปทุมวัน พญาไท (สผ.)</a></li>
+    <li><a href="https://www.onep.go.th/?p=104322">เขตประเวศกับยอดลงทะเบียน BKK Waste Pay (สผ.)</a></li>
+  </ul>
+
+  <footer>จัดทำเมื่อ 25 พ.ย. 2569</footer>
+</main>
+</body>
+</html>

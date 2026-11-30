@@ -1,0 +1,7 @@
+.env
+data/
+node_modules/
+tests/out/
+frontend/dist/
+LANE.md
+__pycache__/
