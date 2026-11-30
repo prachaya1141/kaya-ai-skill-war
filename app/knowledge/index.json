@@ -1,0 +1,99 @@
+[
+  {
+    "file": "alu.md",
+    "title": "เตรียมกระป๋องอะลูมิเนียม",
+    "materials": [
+      "ALU"
+    ]
+  },
+  {
+    "file": "bag-size.md",
+    "title": "ขนาดถุงและการนับหน่วย",
+    "materials": []
+  },
+  {
+    "file": "cardboard.md",
+    "title": "เตรียมกล่องกระดาษลัง",
+    "materials": [
+      "CARDBOARD"
+    ]
+  },
+  {
+    "file": "fleet-sizing.md",
+    "title": "การประมาณจำนวนรถของเฟสแรกที่ลาดพร้าว",
+    "materials": []
+  },
+  {
+    "file": "glass.md",
+    "title": "เตรียมขวดแก้ว",
+    "materials": [
+      "GLASS"
+    ]
+  },
+  {
+    "file": "hdpe.md",
+    "title": "เตรียมขวดพลาสติกขุ่น (HDPE)",
+    "materials": [
+      "HDPE"
+    ]
+  },
+  {
+    "file": "mixed-bag.md",
+    "title": "ถุงที่ใส่วัสดุปนกัน",
+    "materials": [
+      "PET",
+      "HDPE",
+      "OTHER_PL",
+      "CARDBOARD",
+      "PAPER",
+      "ALU",
+      "STEEL",
+      "GLASS"
+    ]
+  },
+  {
+    "file": "other_pl.md",
+    "title": "เตรียมพลาสติกอื่น ๆ",
+    "materials": [
+      "OTHER_PL"
+    ]
+  },
+  {
+    "file": "paper.md",
+    "title": "เตรียมกระดาษ",
+    "materials": [
+      "PAPER"
+    ]
+  },
+  {
+    "file": "pet.md",
+    "title": "เตรียมขวดพลาสติกใส (PET)",
+    "materials": [
+      "PET"
+    ]
+  },
+  {
+    "file": "pilot-districts.md",
+    "title": "เขตนำร่องที่แนะนำ",
+    "materials": []
+  },
+  {
+    "file": "pricing-note.md",
+    "title": "ราคารับซื้อและส่วนต่าง",
+    "materials": []
+  },
+  {
+    "file": "reject.md",
+    "title": "ของที่รับไม่ได้และเหตุผล",
+    "materials": [
+      "REJECT"
+    ]
+  },
+  {
+    "file": "steel.md",
+    "title": "เตรียมกระป๋องเหล็ก",
+    "materials": [
+      "STEEL"
+    ]
+  }
+]
