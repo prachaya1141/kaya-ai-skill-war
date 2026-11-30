@@ -15,3 +15,7 @@ export const CameraIcon = () => <I><path d="M4 7h3l2-3h6l2 3h3v13H4z" /><circle 
 export const QrIcon = () => <I><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM20 14v7M14 20h3" /></I>;
 export const NavIcon = () => <I><path d="M3 11l18-8-8 18-2-8z" /></I>;
 export const CheckIcon = () => <I><path d="M5 12l5 5 9-10" /></I>;
+export const AlertIcon = () => <I><path d="M12 3l10 18H2z" /><path d="M12 10v5M12 18h.01" /></I>;
+export const CrossIcon = () => <I><path d="M6 6l12 12M18 6L6 18" /></I>;
+export const InfoIcon = () => <I><circle cx="12" cy="12" r="9" /><path d="M12 11v6M12 7.5h.01" /></I>;
+export const SparkIcon = () => <I><path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z" /></I>;
