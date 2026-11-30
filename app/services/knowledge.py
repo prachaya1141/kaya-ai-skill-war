@@ -25,6 +25,20 @@ def _grams(text: str) -> set[str]:
     return out
 
 
+# คำพ้องที่คนพิมพ์บ่อย ขยายคำค้นให้เจอเอกสารที่ใช้คำต่าง (ไม่ใช่ข้อเท็จจริง ใช้ช่วยค้นเท่านั้น)
+_SYN = {
+    "น้ำมัน": "ไขมัน", "มัน": "ไขมัน", "สเปรย์": "อันตราย", "แบตเตอรี่": "อันตราย", "ถ่าน": "อันตราย",
+    "กล่องนม": "เครื่องดื่ม", "ยูเอชที": "เครื่องดื่ม", "ซองขนม": "ฟิล์ม", "ถุงหิ้ว": "ฟิล์ม",
+    "แก้วแตก": "ความปลอดภัย", "เปียก": "เปื้อน", "กระป๋อง": "อะลูมิเนียม เหล็ก", "ลัง": "กล่องกระดาษ",
+}
+
+
+def _expand(text: str) -> str:
+    t = (text or "").lower()
+    extra = [v for k, v in _SYN.items() if k in t]
+    return t + " " + " ".join(extra) if extra else t
+
+
 def _parse(path: Path, meta: dict) -> dict:
     raw = path.read_text(encoding="utf-8")
     body = raw
@@ -68,13 +82,14 @@ def _load() -> list[dict]:
 
 def search(text: str, materials=(), k: int = 4) -> list[dict]:
     docs = _load()
-    q = _grams(text)
+    q = _grams(_expand(text))
     want = set(materials or [])
     scored = []
     for d in docs:
         score = len(q & d["g_title"]) * 3 + len(q & d["g_body"])
         if want and d["materials"] & want:
-            score += 100
+            # เอกสารเฉพาะวัสดุเดียวมาก่อนเอกสารที่ครอบหลายวัสดุ
+            score += 100 + (20 if len(d["materials"]) == 1 else 0)
         if score > 0:
             scored.append((score, d))
     scored.sort(key=lambda x: -x[0])
@@ -108,6 +123,8 @@ def material_context(materials=()) -> dict:
 def selftest() -> None:
     hits = search("ขวดน้ำพลาสติกใส", ["PET"])
     assert hits and hits[0]["id"] == "pet", f"อันดับแรกไม่ใช่ pet: {[h['id'] for h in hits]}"
+    assert any(h["id"] == "oil-bottle" for h in search("ขวดน้ำมันพืชมีคราบมัน")), "ไม่เจอเอกสารขวดน้ำมัน"
+    assert search("แบตเตอรี่เก่า")[0]["id"] == "hazardous", "ไม่เจอเอกสารของอันตราย"
     ctx = material_context()
     for code in ("PET", "HDPE", "OTHER_PL", "CARDBOARD", "PAPER", "ALU", "STEEL", "GLASS", "REJECT"):
         assert code in ctx, f"ไม่มี material_context ของ {code}"
