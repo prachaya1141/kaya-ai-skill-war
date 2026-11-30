@@ -28,26 +28,35 @@ def main():
     today = str(clock.today())
     tomorrow = str(clock.today() + timedelta(days=1))
 
-    # 1) รีเซ็ต แล้ววันนี้รับครบ 20 จุดด้วยรถ 2 คัน
+    # 1) รีเซ็ต แล้ววันนี้เป็น "ระหว่างวัน": คำขอ 20 รายการ เหลือจุดรอรับ (pending/confirmed) จัดด้วยรถ 2 คัน
     seed.reset()
     n_today = db.one("SELECT COUNT(*) AS n FROM requests WHERE date=?", (today,))["n"]
+    n_open = db.one("SELECT COUNT(*) AS n FROM requests WHERE date=? AND status IN ('pending','confirmed')", (today,))["n"]
     plan = dispatch.latest_plan(today)
     ok(plan is not None, "reset แล้วมีแผนของวันนี้")
     ok(n_today == 20, f"คำขอวันนี้ 20 รายการ (ได้ {n_today})")
-    ok(plan and len(stop_ids(plan)) == 20 and not plan["dropped"], "แผนวันนี้รับครบ 20 จุด ไม่มี dropped")
+    ok(plan and len(stop_ids(plan)) == n_open and not plan["dropped"], f"แผนวันนี้รับครบจุดรอรับ {n_open} จุด ไม่มี dropped")
     ok(plan and sum(1 for r in plan["routes"] if r["stops"]) == 2, "ใช้รถ 2 คัน")
     ok(plan and plan["checks"]["ok"], f"ตรวจซ้ำผ่าน {plan['checks']['problems'] if plan else ''}")
     ok(plan and plan["date"] == today, "แผนระบุวันที่")
-    unassigned = db.one("SELECT COUNT(*) AS n FROM requests WHERE date=? AND vehicle_id IS NULL", (today,))["n"]
-    ok(unassigned == 0, "requests.vehicle_id ถูกอัปเดตครบ")
-    ok(db.one("SELECT COUNT(*) AS n FROM requests WHERE date=? AND (seq IS NULL OR eta_min IS NULL)", (today,))["n"] == 0,
-       "requests.seq/eta_min ถูกอัปเดต")
+    unassigned = db.one("SELECT COUNT(*) AS n FROM requests WHERE date=? AND status IN ('pending','confirmed') AND vehicle_id IS NULL", (today,))["n"]
+    ok(unassigned == 0, "requests.vehicle_id ของจุดรอรับถูกอัปเดตครบ")
+    ok(db.one("SELECT COUNT(*) AS n FROM requests WHERE date=? AND status IN ('pending','confirmed') AND (seq IS NULL OR eta_min IS NULL)", (today,))["n"] == 0,
+       "requests.seq/eta_min ของจุดรอรับถูกอัปเดต")
 
-    # 2) ปิดรถ 1 คัน -> มี dropped
+    # 2) ปิดรถ 1 คัน -> มี dropped (ใช้พรุ่งนี้ ซึ่งไม่มีสถานะระหว่างวัน เพิ่มคำขอสำเนาของตัวเองให้เกินความจุรถ 1 คัน)
+    base = db.q("SELECT * FROM requests WHERE date=? AND status='pending'", (tomorrow,))
+    extra = []
+    for r in base:
+        c = {k: v for k, v in r.items() if k not in ("id", "vehicle_id", "seq", "eta_min")}
+        c["note"] = "selftest"
+        ks = list(c)
+        extra.append(db.run(f"INSERT INTO requests ({','.join(ks)}) VALUES ({','.join('?' * len(ks))})", tuple(c[k] for k in ks)))
+    n_tm0 = db.one("SELECT COUNT(*) AS n FROM requests WHERE date=?", (tomorrow,))["n"]
     db.run("UPDATE vehicles SET active=0 WHERE id=2")
-    p1 = dispatch.replan("selftest", today, notify_drivers=False)
+    p1 = dispatch.replan("selftest", tomorrow, notify_drivers=False)
     ok(p1 is not None and len(p1["dropped"]) > 0, f"ปิดรถ 1 คัน มี dropped ({len(p1['dropped']) if p1 else '-'})")
-    ok(p1 is not None and len(stop_ids(p1)) + len(p1["dropped"]) == 20, "จุดที่จัด + dropped = 20")
+    ok(p1 is not None and len(stop_ids(p1)) + len(p1["dropped"]) == n_tm0, f"จุดที่จัด + dropped = {n_tm0}")
     ok(p1 is not None and sum(1 for r in p1["routes"] if r["stops"]) == 1, "เหลือรถ 1 คันที่วิ่ง")
     db.run("UPDATE vehicles SET active=1 WHERE id=2")
 
@@ -64,6 +73,7 @@ def main():
     seed.reset()
     db.run("UPDATE requests SET vehicle_id=NULL, seq=NULL, eta_min=NULL WHERE date=?", (today,))
     res = {}
+    plans_before = db.one("SELECT COUNT(*) AS n FROM plans WHERE date=?", (today,))["n"]
     t = threading.Thread(target=lambda: res.update(plan=dispatch.replan("selftest-race", today, notify_drivers=True)))
     t.start()
     time.sleep(0.3)
@@ -71,7 +81,7 @@ def main():
     t.join(60)
     ok(res.get("plan") is None, "replan ที่ถูก reset คั่นกลางคืน None (ทิ้งผล)")
     n_plans = db.one("SELECT COUNT(*) AS n FROM plans WHERE date=?", (today,))["n"]
-    ok(n_plans == 1, f"มีแผนวันนี้แผนเดียว (ของ reset) ได้ {n_plans}")
+    ok(n_plans <= plans_before + 1, f"มีแผนวันนี้เพิ่มไม่เกินของ reset ({plans_before} -> {n_plans})")
     ok(db.one("SELECT COUNT(*) AS n FROM plans WHERE reason='selftest-race'")["n"] == 0, "ไม่มีแผนจาก replan ที่ถูกทิ้ง")
     n_job = db.one("SELECT COUNT(*) AS n FROM notifications WHERE kind='job_new'")["n"]
     ok(n_job == 0, f"ไม่มีแจ้งเตือน job_new เกิน ({n_job})")
