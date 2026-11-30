@@ -1,3 +1,12 @@
 from fastapi import APIRouter
 
-router = APIRouter()  # router ว่างของ W1 · เจ้าของเติมเส้นทางตาม contract.md ในรอบถัดไป
+from app.api.deps import Admin
+from app.services import demo
+
+router = APIRouter()
+
+
+@router.post("/api/admin/demo/prepare")
+def prepare(user: Admin):
+    """เตรียมเดโมทีละขั้น คืนรายการตรวจ ✓/✗ พร้อมวิธีแก้ (ใช้เวลาหลายวินาที กดซ้ำได้)"""
+    return demo.prepare()
