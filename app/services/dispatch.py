@@ -105,6 +105,9 @@ def _compute(d: str, quick: bool = False):
              "est_kg": r["est_kg"] or 0, "window_id": r["window_id"]}
         if r["status"] == "confirmed" and r["vehicle_id"]:
             s["locked_vehicle"] = r["vehicle_id"]
+        elif r.get("driver_ack_vehicle"):
+            # คนขับรับทราบงานแล้ว: คงไว้ที่รถคันเดิม (ถ้ารถถูกปิด planner ปล่อยให้จัดใหม่ได้)
+            s["locked_vehicle"] = r["driver_ack_vehicle"]
         stops.append(s)
 
     limit = TIME_LIMIT_TODAY_S if d == str(clock.today()) else TIME_LIMIT_AHEAD_S
