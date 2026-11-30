@@ -11,3 +11,7 @@ export const ListIcon = () => <I><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.
 export const SettingsIcon = () => <I><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2" /></I>;
 export const UserIcon = () => <I><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 4-6 8-6s8 2 8 6" /></I>;
 export const LeafIcon = () => <I><path d="M5 19c0-9 5-14 15-15 0 10-5 15-14 15" /><path d="M5 19c2-4 5-7 9-9" /></I>;
+export const CameraIcon = () => <I><path d="M4 7h3l2-3h6l2 3h3v13H4z" /><circle cx="12" cy="13" r="4" /></I>;
+export const QrIcon = () => <I><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM20 14v7M14 20h3" /></I>;
+export const NavIcon = () => <I><path d="M3 11l18-8-8 18-2-8z" /></I>;
+export const CheckIcon = () => <I><path d="M5 12l5 5 9-10" /></I>;
