@@ -49,6 +49,41 @@ for (const [path, as, tid] of PAGES) {
   console.log(`${pass ? "ผ่าน" : "ไม่ผ่าน"}  ${path}${ok ? "" : "  (ไม่พบ " + tid + ")"}${errors.length ? "  JS error: " + errors[0] : ""}`);
   await page.close();
 }
+
+// เดินเอง: คนขับเปิดงาน → พิมพ์รหัส 6 ตัว → ตรวจรับ → picked (ข้ามได้ถ้าเรียก API ไม่ได้)
+try {
+  const { login, call } = await import("./lib.mjs");
+  const member = await login("member01"), driver = await login("driver1");
+  const meta = (await call(member, "GET", "/api/meta")).json;
+  const win = meta.windows[meta.windows.length - 1].id;
+  const r = (await call(member, "POST", "/api/requests", {
+    pickup_date: meta.dates[0].date, window_id: win, lat: 13.8, lng: 100.55, address: "ทดสอบ smoke",
+    bags: [{ letter: "A", size: "S", items: [{ material: "PET", count: 3 }] }],
+  })).json;
+  const code6 = (await call(member, "GET", `/api/requests/${r.id}`)).json.code6;
+  await new Promise((x) => setTimeout(x, 4000));
+  const page = await browser.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  let walk = false;
+  try {
+    await page.goto(`${BASE}/driver/stop/${r.id}?as=driver1`, { waitUntil: "domcontentloaded", timeout: 15000 });
+    await page.waitForSelector('[data-testid="qr-confirm"]', { timeout: 8000 });
+    await page.type('input[aria-label="รหัสยืนยัน"]', code6);
+    await page.evaluate(() => [...document.querySelectorAll('[data-testid="qr-confirm"] button')].find((b) => b.textContent === "ยืนยัน")?.click());
+    await page.waitForSelector('input[type="number"]', { timeout: 8000 });
+    await page.type('input[type="number"]', "2.5");
+    await page.evaluate(() => [...document.querySelectorAll("button")].find((b) => b.textContent === "ยืนยันรับของ")?.click());
+    for (let i = 0; i < 20 && !walk; i++) {
+      await new Promise((x) => setTimeout(x, 400));
+      walk = (await call(driver, "GET", `/api/driver/stops/${r.id}`)).json.status === "picked";
+    }
+  } catch {}
+  const pass = walk && errors.length === 0;
+  if (!pass) fail++;
+  console.log(`${pass ? "ผ่าน" : "ไม่ผ่าน"}  เดินเอง คนขับ: เปิดงาน → รหัส 6 ตัว → ตรวจรับ → picked${errors.length ? "  JS error: " + errors[0] : ""}`);
+  await page.close();
+} catch (e) { fail++; console.log("ไม่ผ่าน  เดินเองคนขับ: " + e.message); }
 await browser.close();
 console.log(fail ? `ไม่ผ่าน ${fail} หน้า` : "ผ่านทุกหน้า");
 process.exit(fail ? 1 : 0);
