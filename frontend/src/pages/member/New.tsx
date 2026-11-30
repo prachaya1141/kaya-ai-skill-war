@@ -10,6 +10,7 @@ import { baht, kg, windowLabel } from "../../lib/format";
 import { useLoad } from "../../lib/hooks";
 import type { Meta } from "../../lib/types";
 import type { DraftBag, FlowItem, GuidanceItem, IntakeResult } from "../../lib/types/A-flow";
+import { EasyToggle, useEasy } from "./easy";
 
 const SIZES: Record<string, string> = { S: "เล็ก (1 หน่วย)", M: "กลาง (2 หน่วย)", L: "ใหญ่ (4 หน่วย)" };
 let seq = 0;
@@ -155,12 +156,14 @@ export default function MemberNew() {
     }
   }
 
+  const [easy] = useEasy();
   return (
     <Shell role="member" title="แจ้งรับขยะ">
-      <div data-testid="page-member-new" className="space-y-4 p-3 max-w-2xl mx-auto">
+      <div data-testid="page-member-new" className={`space-y-4 p-3 max-w-2xl mx-auto${easy ? " easy" : ""}`}>
+        <EasyToggle />
         <ol className="flex gap-2 text-sm">
           {["1 ถ่ายรูป", "2 ตรวจถุง", "3 นัดรับ"].map((t, i) => (
-            <li key={t} className={`flex-1 text-center rounded-full py-1.5 ${stage === i + 1 ? "bg-emerald-600 text-white" : stage > i + 1 ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-500"}`}>{t}</li>
+            <li key={t} className={`flex-1 text-center rounded-full py-1.5 ${stage === i + 1 ? "bg-emerald-600 text-white" : stage > i + 1 ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-500"}`}>{easy && stage > i + 1 ? "✓ " : ""}{t}</li>
           ))}
         </ol>
         {meta.loading && <Loading />}
@@ -170,7 +173,7 @@ export default function MemberNew() {
         {stage === 1 && (
           <Card className="space-y-3">
             <div className="font-semibold">ถ่ายรูปถุงรีไซเคิล</div>
-            <p className="text-sm text-slate-600">แนบรูปถุงหรือกองของที่จะให้รับ AI จะแยกถุงและนับชิ้นให้ แล้วคุณตรวจและแก้ได้</p>
+            <p className="text-sm text-slate-600">{easy ? "ถ่ายรูปถุงขยะ AI จะช่วยนับให้ คุณตรวจและแก้เลขได้" : "แนบรูปถุงหรือกองของที่จะให้รับ AI จะแยกถุงและนับชิ้นให้ แล้วคุณตรวจและแก้ได้"}</p>
             <input data-testid="photo-input" type="file" accept="image/*" multiple capture="environment" disabled={busy}
               onChange={(e) => setFiles(Array.from(e.target.files ?? []).slice(0, 8))}
               className="block w-full text-sm file:mr-3 file:rounded-xl file:border-0 file:bg-emerald-600 file:px-4 file:py-2 file:text-white" />
@@ -183,8 +186,8 @@ export default function MemberNew() {
               <AiTrace running={busy} activeStep={step} jobId={jobId} steps={mainTrace?.steps} traceId={mainTrace?.steps ? undefined : mainTrace?.trace_id} />
             )}
             <div className="flex flex-wrap gap-2">
-              <Button data-testid="analyze-btn" disabled={!files.length || busy} onClick={analyze}>{busy ? "AI กำลังทำงาน..." : "ให้ AI ช่วยนับ"}</Button>
-              <Button variant="secondary" disabled={busy} onClick={manual}>ไม่มีรูป กรอกจำนวนเอง</Button>
+              <Button data-testid="analyze-btn" disabled={!files.length || busy} onClick={analyze}>{busy ? "AI กำลังทำงาน..." : easy ? "ให้ AI ช่วยนับ (ถ่ายรูปแล้ว)" : "ให้ AI ช่วยนับ"}</Button>
+              <Button variant="secondary" disabled={busy} onClick={manual}>{easy ? "ไม่มีรูป ฉันกรอกเอง" : "ไม่มีรูป กรอกจำนวนเอง"}</Button>
             </div>
           </Card>
         )}
@@ -195,7 +198,7 @@ export default function MemberNew() {
               <div className="space-y-3">
                 <div className="flex items-center gap-2 flex-wrap">
                   <AiBadge source={sourceOf(mode)} />
-                  {mode === "mock" && <span className="text-sm text-amber-700">ผลจำลองสำหรับทดสอบ ไม่ได้อ่านจากรูปจริง ตรวจจำนวนให้ละเอียด</span>}
+                  {mode === "mock" && <span className="text-sm text-amber-700">{easy ? "⚠ " : ""}ผลจำลองสำหรับทดสอบ ไม่ได้อ่านจากรูปจริง ตรวจจำนวนให้ละเอียด</span>}
                   {mode === "manual" && <span className="text-sm text-slate-600">AI ไม่ได้อ่านรูป กรอกจำนวนเองด้านล่าง</span>}
                 </div>
                 {notes.map((n, i) => <div key={i} className="rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-sm p-2">{n}</div>)}
@@ -269,7 +272,7 @@ export default function MemberNew() {
               <div><div className="text-xs text-slate-500">มูลค่าประมาณ</div><div className="font-semibold">{baht(totals.value)}</div></div>
               <div className="col-span-3 text-xs text-slate-400 mt-1">คำนวณจากจำนวนชิ้นที่คุณยืนยัน (ค่าตัวอย่างกก./ชิ้นและราคา) ยอดจริงขึ้นกับน้ำหนักที่คนขับชั่ง</div>
             </Card>
-            {stage === 2 && <Button className="w-full" disabled={!validBags.length} onClick={() => setStage(3)}>ถัดไป เลือกวันและจุดรับ</Button>}
+            {stage === 2 && <Button className="w-full" disabled={!validBags.length} onClick={() => setStage(3)}>{easy ? "ถัดไป เลือกวันมารับ" : "ถัดไป เลือกวันและจุดรับ"}</Button>}
           </>
         )}
 
@@ -293,7 +296,7 @@ export default function MemberNew() {
               <p className="text-xs text-slate-500 mb-2">แตะแผนที่เพื่อย้ายหมุด</p>
               <MapView center={pin ?? [m.depot.lat, m.depot.lng]} markers={pin ? [{ id: "pin", lat: pin[0], lng: pin[1], label: "รับ" }] : []}
                 onPick={(a, b) => setPin([a, b])} height={240} />
-              {!pin && <div className="text-sm text-amber-700 mt-1">ยังไม่ได้ปักหมุด</div>}
+              {!pin && <div className="text-sm text-amber-700 mt-1">{easy ? "⚠ " : ""}ยังไม่ได้ปักหมุด {easy ? "แตะบนแผนที่ตรงบ้านคุณ" : ""}</div>}
               <input value={address} onChange={(e) => setAddress(e.target.value)} placeholder="ที่อยู่หรือจุดสังเกต (ไม่บังคับ)"
                 className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
             </div>
@@ -303,7 +306,7 @@ export default function MemberNew() {
             </label>
             <div className="flex gap-2">
               <Button variant="secondary" onClick={() => setStage(2)}>ย้อนกลับ</Button>
-              <Button data-testid="submit-request" className="flex-1" disabled={!canSend} onClick={submit}>{sending ? "กำลังแจ้งรับ..." : "แจ้งรับ"}</Button>
+              <Button data-testid="submit-request" className="flex-1" disabled={!canSend} onClick={submit}>{sending ? "กำลังแจ้งรับ..." : easy ? "ยืนยัน แจ้งให้มารับ" : "แจ้งรับ"}</Button>
             </div>
             {!canSend && !sending && <p className="text-xs text-slate-500">เลือกช่วงเวลาและปักหมุดให้ครบก่อนแจ้งรับ</p>}
           </Card>
