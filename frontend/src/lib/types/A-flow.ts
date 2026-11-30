@@ -50,7 +50,7 @@ export interface RequestDetailT extends RequestSummary {
   code6?: string; qr_text?: string | null; bags: BagRow[]; photo_ids: number[]; trace_id?: string | null;
   member_name?: string; vehicle?: { name: string; plate: string } | null; eta_min?: number | null;
   confirmed_at?: string | null; picked_at?: string | null; delivered_at?: string | null;
-  lat: number; lng: number;
+  lat: number; lng: number; note?: string | null;
 }
 
 export interface TraceRow {

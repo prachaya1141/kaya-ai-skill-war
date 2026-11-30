@@ -33,6 +33,11 @@ export default function MemberRequestDetail() {
         {r.error && <ErrorBox error={r.error} onRetry={r.reload} />}
         {d && (
           <>
+            {d.note?.startsWith("แจ้งรับแทนโดย") && (
+              <div data-testid="assisted-note" className="rounded-xl border-2 border-sky-300 bg-sky-50 p-3 text-sky-900 font-semibold">
+                🧑‍💼 {d.note}
+              </div>
+            )}
             <Card className="space-y-2">
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="font-semibold">นัดรับ {dateTh(d.date)} {windowLabel(d.window_id)} น.</span>
