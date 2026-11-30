@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useLoad, useLive } from "../lib/hooks";
 import type { TraceStep } from "../lib/types/A-flow";
 import { Badge } from "./ui";
+import { useEasy } from "../pages/member/easy";
 
 const STEPS = [
   { id: "classify", n: 1, title: "อ่านรูป", sub: "classify · นับถุงและวัสดุ" },
@@ -27,6 +28,7 @@ const fmtMs = (v: number | null) => (v == null ? "" : v >= 1000 ? `${(v / 1000).
 
 export default function AiTrace({ traceId, steps, activeStep, running, jobId, title = "AI ทำงานอย่างไร" }: Props) {
   const loaded = useLoad<unknown>(!steps && traceId ? `/api/ai/traces/${traceId}` : null);
+  const [easy] = useEasy();
   const [liveStep, setLiveStep] = useState<string | null>(null);
   useLive(jobId ? ["ai_job"] : [], (d) => { if (d?.job === jobId && d.step) setLiveStep(d.step); });
 
@@ -40,7 +42,7 @@ export default function AiTrace({ traceId, steps, activeStep, running, jobId, ti
   const curIdx = cur ? ORDER.indexOf(cur) : -1;
 
   return (
-    <div data-testid="ai-trace" className="rounded-2xl border border-violet-200 bg-violet-50/60 p-4">
+    <div data-testid="ai-trace" className={`${easy ? "easy " : ""}rounded-2xl border border-violet-200 bg-violet-50/60 p-4`}>
       <div className="flex items-center justify-between mb-3">
         <div className="font-semibold text-violet-900">{title}</div>
         <Badge tone="violet">3 ขั้นตอน</Badge>
@@ -62,7 +64,8 @@ export default function AiTrace({ traceId, steps, activeStep, running, jobId, ti
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-x-2">
                   <span className="font-medium">{s.title}</span>
-                  <span className="text-xs text-slate-500">{s.sub}</span>
+                  {easy && <span className="text-sm font-semibold">{failed ? "⚠ ผิดพลาด" : done ? "✓ เสร็จแล้ว" : active ? "⏳ กำลังทำ" : "รอคิว"}</span>}
+                  {!easy && <span className="text-xs text-slate-500">{s.sub}</span>}
                 </div>
                 {active && <div className="text-sm text-violet-700">กำลังทำขั้นนี้...</div>}
                 {done && (
@@ -80,7 +83,7 @@ export default function AiTrace({ traceId, steps, activeStep, running, jobId, ti
           );
         })}
       </ol>
-      <p className="mt-3 text-xs text-slate-500">AI เสนอเท่านั้น คุณเป็นผู้ยืนยันจำนวนเสมอ น้ำหนักและราคาคำนวณโดยระบบ ไม่ใช่ AI</p>
+      <p className="mt-3 text-xs text-slate-500">{easy ? "AI แค่ช่วยเสนอ คุณเป็นคนยืนยันเลขเอง น้ำหนักและราคาระบบคิดให้" : "AI เสนอเท่านั้น คุณเป็นผู้ยืนยันจำนวนเสมอ น้ำหนักและราคาคำนวณโดยระบบ ไม่ใช่ AI"}</p>
     </div>
   );
 }

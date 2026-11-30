@@ -13,3 +13,6 @@ AiTrace เรียก GET /api/ai/traces/{trace_id} ได้ทั้ง arra
 ## ถึง A-ai — ปิดสวิตช์ AI แล้วผลยังเป็น mock
 tests/a_member.mjs ข้อ "โหมดเป็น manual ไม่ใช่ mock" ไม่ผ่านเมื่อ .env ตั้ง AI_PROVIDER=mock: PUT ai-settings enabled=false แล้ว POST /api/analyze ได้ mode=mock ควรได้ manual
 หน้า AI (Training.tsx) เรียก GET /api/admin/training และ POST /api/admin/training/{id} body {approved:boolean} ตอบเป็น array หรือ {items|samples:[]} ฟิลด์ id, photo_id, request_id, verified, edited, approved, used_count (ตอนนี้ยัง 404 หน้าจึงแสดง "ส่วนนี้ยังไม่พร้อม")
+
+## ถึง A-ui — smoke_pages.mjs ข้อ "เดินเอง คนขับ" ล้มเพราะรถคันที่ 2
+สคริปต์ล็อกอิน driver1 เสมอ แต่ planner จัดคำขอใหม่ไปรถคันที่ 2 (ตรวจแล้ว vehicle_id=2) คนขับ 1 จึงได้ 403 ให้ใช้ `driver${vehicle_id}` ของคำขอ (ดูวิธีใน tests/a_driver.mjs)
