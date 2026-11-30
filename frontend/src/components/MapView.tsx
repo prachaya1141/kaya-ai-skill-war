@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 
@@ -14,13 +14,16 @@ export default function MapView({ center, markers, lines = [], focusId, onPick, 
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const layer = useRef<L.LayerGroup | null>(null);
+  const [tileFail, setTileFail] = useState(false);
   const pick = useRef(onPick);
   pick.current = onPick;
 
   useEffect(() => {
     if (!el.current || map.current) return;
     const m = L.map(el.current).setView(center ?? DEFAULT, 13);
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(m);
+    const tl = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(m);
+    tl.on("tileerror", () => setTileFail(true));
+    tl.on("tileload", () => setTileFail(false));
     layer.current = L.layerGroup().addTo(m);
     m.on("click", (e) => pick.current?.(e.latlng.lat, e.latlng.lng));
     map.current = m;
@@ -60,5 +63,17 @@ export default function MapView({ center, markers, lines = [], focusId, onPick, 
     if (f && map.current) map.current.setView([f.lat, f.lng], 16);
   }, [focusId, markers]);
 
-  return <div ref={el} style={{ height }} className="rounded-2xl overflow-hidden border border-slate-200 z-0" />;
+  return (
+    <div>
+      <div ref={el} style={{ height }} className="rounded-2xl overflow-hidden border border-slate-200 z-0" />
+      {tileFail && (
+        <div className="mt-2 rounded-xl border border-amber-300 bg-amber-50 p-2 text-sm text-amber-900" role="status">
+          ⚠ โหลดภาพแผนที่ไม่ได้ (อาจไม่มีอินเทอร์เน็ต) ยังใช้งานต่อได้จากรายการนี้
+          <ul className="mt-1 list-disc pl-5">
+            {markers.map((k) => <li key={k.id}>{[k.label, k.caption ?? k.popup?.split("\n")[0]].filter(Boolean).join(" ")}</li>)}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
 }
