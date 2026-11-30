@@ -131,69 +131,6 @@ def status() -> dict:
 
 
 # ---------- เรียกจริง ----------
-def _ollama_probe() -> dict:
-    url = env("OLLAMA_URL", "http://host.docker.internal:11434").rstrip("/")
-    model = env("OLLAMA_VISION_MODEL", "gemma4:12b")
-    key = (url, model)
-    now = time.time()
-    if _PROBE["key"] == key and now - _PROBE["t"] < _PROBE_TTL:
-        return _PROBE["val"]
-    val = {"reachable": False, "has_model": False, "url": url, "model": model}
-    try:
-        r = httpx.get(url + "/api/tags", timeout=2.5)
-        r.raise_for_status()
-        names = [m.get("name", "") for m in r.json().get("models", [])]
-        val["reachable"] = True
-        val["has_model"] = any(n == model or n.split(":")[0] == model for n in names)
-    except Exception:
-        pass
-    _PROBE.update(t=now, key=key, val=val)
-    return val
-
-
-def status() -> dict:
-    """สถานะที่ใช้จริง: provider ollama|claude|mock|off|none (none = ไม่มี AI ใช้ได้ ตกไปกรอกเอง)"""
-    st = settings.get()
-    forced = (env("AI_PROVIDER", "") or "").strip().lower()
-    out = {"provider": "none", "model": "", "ok": False, "problem": "", "fix": "",
-           "reachable": None, "has_model": None, "settings": st, "warn_local": False}
-    if forced == "mock":
-        out.update(provider="mock", model="mock", ok=True)
-        return out
-    if not st["enabled"] or not (st["local"] or st["cloud"]):
-        out.update(provider="off")
-        return out
-    has_key = bool(env("ANTHROPIC_API_KEY", ""))
-    want_local = st["local"] and forced in ("", "ollama")
-    want_cloud = st["cloud"] and forced in ("", "claude")
-    probs = []
-    if want_local:
-        p = _ollama_probe()
-        out["reachable"], out["has_model"] = p["reachable"], p["has_model"]
-        if p["reachable"] and p["has_model"]:
-            out.update(provider="ollama", model=p["model"], ok=True)
-            return out
-        out["warn_local"] = True
-        if not p["reachable"]:
-            probs.append(("เชื่อมต่อ Ollama ไม่ได้ (" + p["url"] + ")",
-                          "เปิดโปรแกรม Ollama บนเครื่อง หรือกด “ปิด AI ในเครื่อง” ในหน้าตั้งค่า AI"))
-        else:
-            probs.append(("Ollama ยังไม่มีโมเดล " + p["model"],
-                          "รัน ollama pull " + p["model"] + " หรือกด “ปิด AI ในเครื่อง”"))
-    if want_cloud and has_key:
-        out.update(provider="claude", model=env("ANTHROPIC_MODEL", "claude-sonnet-5-5"), ok=True)
-        return out
-    if want_cloud and not has_key and forced == "claude":
-        probs.append(("ยังไม่ได้ตั้ง ANTHROPIC_API_KEY", "ใส่คีย์ในไฟล์ .env แล้วบันทึก (ระบบอ่านใหม่เอง)"))
-    if probs:
-        out["problem"], out["fix"] = probs[0]
-    elif not has_key and st["cloud"] and not st["local"]:
-        out["problem"] = "ยังไม่ได้ตั้ง ANTHROPIC_API_KEY"
-        out["fix"] = "ใส่คีย์ในไฟล์ .env หรือเปิด “AI ในเครื่อง” — ระหว่างนี้กรอกจำนวนเองได้"
-    return out
-
-
-# ---------- เรียกจริง ----------
 def _user_content(user_text, image):
     return user_text, ([base64.b64encode(image).decode()] if image else [])
 
@@ -213,7 +150,7 @@ def _ollama(system, user_text, image, examples, schema, model):
     body = {"model": model, "messages": msgs, "stream": False, "think": False, "format": schema,
             "keep_alive": "30m",
             "options": {"temperature": 0, "num_ctx": int(env("OLLAMA_NUM_CTX", "8192") or 8192)}}
-    r = httpx.post(url + "/api/chat", json=body, timeout=float(env("OLLAMA_TIMEOUT_S", "180") or 180))
+    r = httpx.post(url + "/api/chat", json=body, timeout=float(env("OLLAMA_TIMEOUT_S", "60") or 60))
     r.raise_for_status()
     d = r.json()
     return d["message"]["content"], d.get("prompt_eval_count"), d.get("eval_count")
@@ -235,11 +172,11 @@ def _claude(system, user_text, image, examples, schema, model):
         msgs += [{"role": "user", "content": blocks("ตัวอย่างที่คนยืนยันแล้ว", ex_img)},
                  {"role": "assistant", "content": ex_ans}]
     msgs.append({"role": "user", "content": blocks(user_text, image)})
-    cli = anthropic.Anthropic(api_key=env("ANTHROPIC_API_KEY", ""), timeout=120)
+    cli = anthropic.Anthropic(api_key=env("ANTHROPIC_API_KEY", ""), timeout=60)
     resp = cli.messages.create(
         model=model, max_tokens=4096, system=system, messages=msgs,
         extra_body={"output_config": {"format": {"type": "json_schema", "schema": schema}}})
-    text = "".join(getattr(b, "text", "") for b in resp.content)
+    text = "".join((getattr(b, "text", None) or "") for b in resp.content)
     return text, resp.usage.input_tokens, resp.usage.output_tokens
 
 
@@ -280,8 +217,24 @@ def call(task, model_cls, system, user_text, image=None, user_id=None, examples=
             err, ok = "", True
         except Exception as e:
             parsed, ok, err = None, False, f"{type(e).__name__}: {str(e)[:200]}"
+            if "imeout" in type(e).__name__:
+                err = "AI ตอบช้าเกิน 60 วินาที จึงให้กรอกจำนวนเอง (ลองใหม่อีกครั้ง หรือตรวจว่า Ollama ไม่ติดงานอื่น)"
             if prov == "ollama":
                 _PROBE["t"] = 0.0  # ตรวจสถานะใหม่ครั้งหน้า
         ms = int((time.time() - t1) * 1000)
     _log(prov, st["model"], task, ms, q_ms, pt, ct, ok, err, user_id, trace_id, step, summary)
     return {"ok": ok, "provider": prov, "model": st["model"], "parsed": parsed, "error": err, "ms": ms}
+
+
+def warm():
+    """อุ่นโมเดล Ollama ตอนแอปเริ่ม เพื่อให้รูปแรกของเดโมไม่ช้า (ล้มเหลวได้เงียบ ๆ)"""
+    time.sleep(3)
+    try:
+        st = status()
+        if st["provider"] != "ollama":
+            return
+        url = env("OLLAMA_URL", "http://host.docker.internal:11434").rstrip("/")
+        httpx.post(url + "/api/generate", json={"model": st["model"], "prompt": "", "keep_alive": "30m", "stream": False},
+                   timeout=120)
+    except Exception:
+        pass
