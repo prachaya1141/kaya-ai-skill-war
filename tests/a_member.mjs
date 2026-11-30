@@ -14,12 +14,14 @@ const tomorrow = meta.dates[1].date;
 const win = meta.windows[meta.windows.length - 1].id; // ช่วงท้ายสุด ไม่ผ่านแล้วแน่นอน
 
 // อัปโหลดรูปแล้วรอผล
-async function analyze(token) {
+const TINY_PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+async function analyze(token, tiny = false) {
   const dir = "samples";
   const f = fs.existsSync(dir) ? fs.readdirSync(dir).find((n) => /\.(jpe?g|png)$/i.test(n)) : null;
-  if (!f) return null;
+  if (!f && !tiny) return null;
   const fd = new FormData();
-  fd.append("files", new Blob([fs.readFileSync(path.join(dir, f))], { type: "image/jpeg" }), f);
+  if (f) fd.append("files", new Blob([fs.readFileSync(path.join(dir, f))], { type: "image/jpeg" }), f);
+  else fd.append("files", new Blob([Buffer.from(TINY_PNG, "base64")], { type: "image/png" }), "tiny.png");
   const r = await fetch(`${BASE}/api/analyze`, { method: "POST", headers: { Authorization: `Bearer ${token}` }, body: fd });
   const j = await r.json();
   const job = j.job ?? j.id;
@@ -32,14 +34,17 @@ async function analyze(token) {
 }
 
 // 1) วิเคราะห์รูป
-const a = await analyze(member);
-ok(a && a.status === "done", "วิเคราะห์รูปใน samples/ ได้ผล");
-ok(a?.result && Array.isArray(a.result.bags), "ผลมีรายการถุง");
+const hasSamples = fs.existsSync("samples");
+const a = hasSamples ? await analyze(member) : null;
+if (hasSamples) {
+  ok(a && a.status === "done", "วิเคราะห์รูปใน samples/ ได้ผล");
+  ok(a?.result && Array.isArray(a.result.bags), "ผลมีรายการถุง");
+} else console.log("  ข้าม  ไม่มีโฟลเดอร์ samples/ ใน worktree นี้ (ข้อวิเคราะห์รูปจริง)");
 
 // 2) ปิด AI แล้วได้ manual (ไม่ใช่ mock)
 const st0 = (await call(admin, "GET", "/api/admin/ai-settings")).json;
 await call(admin, "PUT", "/api/admin/ai-settings", { ...st0, enabled: false });
-const m = await analyze(member);
+const m = await analyze(member, true);
 await call(admin, "PUT", "/api/admin/ai-settings", st0); // คืนค่าเดิม
 ok(m && (m.result?.mode === "manual" || m.status === "done"), "ปิด AI แล้วได้ผลโหมดกรอกเอง");
 ok(m?.result?.mode === "manual", "โหมดเป็น manual ไม่ใช่ mock");

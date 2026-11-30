@@ -18,6 +18,7 @@ function Row({ r }: { r: RequestSummary }) {
         <div className="flex-1 min-w-0">
           <div className="font-medium">คำขอ #{r.id} · {dateTh(r.date)} {windowLabel(r.window_id)} น.</div>
           <div className="text-sm text-slate-500">{r.bag_count ?? ""} ถุง · {kg(r.actual_kg ?? r.est_kg)}{r.actual_kg ? " (ชั่งจริง)" : " (ประมาณ)"} · {baht(r.est_value)}</div>
+          {r.actual_kg != null && r.points != null && <div className="text-sm text-emerald-700" data-testid="row-points">ได้ {Math.round(r.points).toLocaleString("th-TH")} แต้ม</div>}
         </div>
         <div className="flex flex-col items-end gap-1">
           <Badge tone={tone}>{t}</Badge>
