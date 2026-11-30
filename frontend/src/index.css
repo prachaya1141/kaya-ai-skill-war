@@ -1,5 +1,51 @@
+@import "./fonts.css";
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-body { @apply font-sans bg-slate-50 text-slate-900; }
+@layer base {
+  :root {
+    color-scheme: light;
+    -webkit-text-size-adjust: 100%;
+  }
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply font-sans bg-slate-50 text-slate-900 antialiased;
+    /* อักษรไทยมีสระบน-ล่างและวรรณยุกต์ ต้องการบรรทัดสูงกว่าภาษาอังกฤษ */
+    line-height: 1.65;
+    font-feature-settings: "kern";
+    text-rendering: optimizeLegibility;
+  }
+  h1, h2, h3 {
+    line-height: 1.35;
+    text-wrap: balance;
+  }
+  p { text-wrap: pretty; }
+
+  /* ตัวเลขในตาราง ราคา น้ำหนัก เวลา: กว้างเท่ากัน อ่านเทียบกันง่าย */
+  table, input[type="number"], .num { font-variant-numeric: tabular-nums; }
+
+  ::selection { background: #a7f3d0; color: #064e3b; }
+  input, textarea { caret-color: #047857; }
+
+  /* วงโฟกัสสำหรับคีย์บอร์ด: ชัดบนพื้นสว่างและพื้นมืด */
+  :focus { outline: none; }
+  :focus-visible {
+    outline: 2px solid #10b981;
+    outline-offset: 2px;
+    border-radius: 0.5rem;
+  }
+
+  a { text-underline-offset: 3px; }
+
+  * { scrollbar-width: thin; scrollbar-color: #cbd5e1 transparent; }
+  *::-webkit-scrollbar { width: 10px; height: 10px; }
+  *::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; border: 2px solid transparent; background-clip: padding-box; }
+  *::-webkit-scrollbar-thumb:hover { background: #94a3b8; border: 2px solid transparent; background-clip: padding-box; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+  }
+}
