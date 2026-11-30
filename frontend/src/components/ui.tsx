@@ -1,5 +1,6 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import type { DateInfo } from "../lib/types";
+import { dayParts } from "../lib/format";
 import { AlertIcon, CheckIcon, CrossIcon, InfoIcon, SparkIcon } from "./icons";
 
 export function Button({ variant = "primary", className = "", ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "secondary" | "danger" | "ghost" }) {
@@ -51,7 +52,7 @@ export function DateTabs({ dates, value, onChange }: { dates: DateInfo[]; value:
       {dates.map((d) => (
         <button key={d.date} type="button" aria-pressed={value === d.date} onClick={() => onChange(d.date)}
           className={`shrink-0 min-w-[4.5rem] rounded-xl px-3 py-2 text-left text-sm border transition-colors duration-150 ease-out ${value === d.date ? "bg-emerald-700 text-white border-emerald-700 shadow-sm" : "bg-white text-slate-800 border-slate-300 hover:border-slate-400 hover:bg-slate-50"}`}>
-          <div className="font-medium">{d.label}</div><div className="text-xs opacity-80">{d.date_th}</div>
+          <div className="font-medium">{dayParts(d.label, d.date_th)[0]}</div><div className="text-xs opacity-80">{dayParts(d.label, d.date_th)[1]}</div>
         </button>
       ))}
     </div>

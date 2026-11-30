@@ -221,25 +221,27 @@ export default function MemberNew() {
             <div className="space-y-3">
               {bags.map((b, idx) => (
                 <Card key={b.key} className="space-y-3" >
-                  <div data-testid="bag-card" className="flex items-center gap-2">
-                    {b.photo_id && <img src={`/api/photos/${b.photo_id}.jpg?token=${encodeURIComponent(sessionStorage.getItem("khaya_token") ?? "")}`} alt="" className="size-12 rounded-lg object-cover" />}
+                  <div data-testid="bag-card" className="flex flex-wrap items-center gap-2">
+                    {b.photo_id && <img src={`/api/photos/${b.photo_id}.jpg?token=${encodeURIComponent(sessionStorage.getItem("khaya_token") ?? "")}`} alt="" className="size-12 shrink-0 rounded-lg object-cover" />}
                     <input value={b.name} onChange={(e) => patch(b.key, (x) => ({ ...x, name: e.target.value }))} maxLength={40}
-                      className="flex-1 rounded-lg border border-slate-300 px-2 py-1.5 font-medium" aria-label="ชื่อถุง" />
+                      className="min-h-11 min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 font-medium" aria-label="ชื่อถุง" />
+                    <button type="button" className="min-h-11 shrink-0 rounded-lg px-3 text-sm font-medium text-red-700 hover:bg-red-50" onClick={() => setBags((bs) => bs.filter((x) => x.key !== b.key))} aria-label={`ลบ${b.name}`}>ลบ</button>
                     <select value={b.size} onChange={(e) => patch(b.key, (x) => ({ ...x, size: e.target.value as DraftBag["size"] }))}
-                      className="rounded-lg border border-slate-300 px-2 py-1.5 text-sm" aria-label="ขนาดถุง">
-                      {Object.entries(SIZES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                      className="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" aria-label="ขนาดถุง">
+                      {Object.entries(SIZES).map(([k, v]) => <option key={k} value={k}>ขนาด{v}</option>)}
                     </select>
-                    <button className="text-red-600 text-sm px-2" onClick={() => setBags((bs) => bs.filter((x) => x.key !== b.key))} aria-label="ลบถุง">ลบ</button>
                   </div>
+                  <div className="flex flex-wrap gap-1.5">
                   {b.from_ai ? <AiBadge source={sourceOf(mode)} /> : <AiBadge source="manual" />}
                   {b.count_mode === "estimated" && <Badge tone="amber">นับโดยประมาณ</Badge>}
+                  </div>
                   <div className="space-y-2">
                     {b.items.map((it) => {
                       const ai = b.ai_items?.find((a) => a.material === it.material)?.count;
                       return (
                         <div key={it.material} className="flex items-center gap-2">
-                          <span className="flex-1 text-sm">{mats.get(it.material)?.name_th ?? it.material}</span>
-                          {b.ai_items && <span className="text-xs text-violet-700 bg-violet-100 rounded-full px-2 py-0.5">AI นับ {ai ?? 0}</span>}
+                          <span className="min-w-0 flex-1 text-sm">{mats.get(it.material)?.name_th ?? it.material}</span>
+                          {b.ai_items && <span className="shrink-0 whitespace-nowrap rounded-full bg-violet-100 px-2 py-0.5 text-xs text-violet-800">AI นับ {ai ?? 0}</span>}
                           <Button variant="secondary" className="!px-3" onClick={() => setCount(b.key, it.material, it.count - 1)} aria-label="ลด">−</Button>
                           <input type="number" min={0} value={it.count} onChange={(e) => setCount(b.key, it.material, Number(e.target.value))}
                             className="w-16 rounded-lg border border-slate-300 px-2 py-2 text-center" aria-label={`จำนวน ${it.material}`} />
@@ -298,7 +300,7 @@ export default function MemberNew() {
                 return (
                   <button key={w.id} disabled={dis} data-testid={`window-${w.id}`} onClick={() => setWin(w.id)}
                     className={`rounded-xl border px-3 py-2 text-sm ${win === w.id ? "bg-emerald-600 text-white border-emerald-600" : "bg-white border-slate-300"} disabled:opacity-40 disabled:line-through`}>
-                    {windowLabel(w.id)} น.{dis && <div className="text-xs">ผ่านไปแล้ว</div>}
+                    <span className="num">{windowLabel(w.id)} น.</span>{dis && <div className="text-xs">ผ่านไปแล้ว</div>}
                   </button>
                 );
               })}
