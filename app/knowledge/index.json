@@ -109,5 +109,58 @@
       "STEEL"
     ],
     "source": "แนวทางทั่วไป"
+  },
+  {
+    "file": "film-plastic.md",
+    "title": "ถุงพลาสติกและฟิล์มห่อ",
+    "materials": [
+      "[OTHER_PL"
+    ],
+    "source": "แนวทางทั่วไป"
+  },
+  {
+    "file": "milk-carton.md",
+    "title": "กล่องนมและกล่องเครื่องดื่ม",
+    "materials": [
+      "[PAPER",
+      "REJECT"
+    ],
+    "source": "แนวทางทั่วไป"
+  },
+  {
+    "file": "oil-bottle.md",
+    "title": "ขวดน้ำมันและภาชนะเปื้อนไขมัน",
+    "materials": [
+      "[HDPE",
+      "PET",
+      "REJECT"
+    ],
+    "source": "แนวทางทั่วไป"
+  },
+  {
+    "file": "hazardous.md",
+    "title": "ของอันตรายและสเปรย์ที่ห้ามใส่ถุง",
+    "materials": [
+      "[REJECT"
+    ],
+    "source": "แนวทางทั่วไป"
+  },
+  {
+    "file": "broken-glass.md",
+    "title": "แก้วแตกและความปลอดภัยของคนขับ",
+    "materials": [
+      "[GLASS"
+    ],
+    "source": "แนวทางทั่วไป"
+  },
+  {
+    "file": "wet-paper.md",
+    "title": "กระดาษเปียกและกระดาษเปื้อน",
+    "materials": [
+      "[PAPER",
+      "CARDBOARD",
+      "REJECT"
+    ],
+    "source": "แนวทางทั่วไป"
   }
 ]

@@ -68,4 +68,19 @@ for (let i = 0; i < 12 && !("plan_updated" in seen && "request_created" in seen)
 ac.abort();
 ok("request_created" in seen && seen.request_created - (t1 - t0) < 2000, "ผู้ดูแลได้ SSE request_created ทันที");
 ok("plan_updated" in seen && seen.plan_updated - (t1 - t0) < 10000, "ผู้ดูแลได้ SSE plan_updated ภายใน 10 วินาที");
+
+// 5) คำสั่งผู้จัดรถ: เสนอเท่านั้น ไม่เปลี่ยนสถานะจนกว่าจะ confirm, trace 3 ขั้น
+await call(admin, "POST", "/api/admin/reset");
+const cm = await call(admin, "POST", "/api/admin/command", { text: "รถคันที่ 2 เสีย", date: today });
+ok(cm.status === 200 && cm.json.action === "deactivate_vehicle", `command เสนอปิดรถ (${cm.status} ${cm.json?.action})`);
+const vs = (await dash(today)).vehicles;
+ok(vs.every((v) => v.active), "command ยังไม่เปลี่ยนสถานะรถก่อน confirm");
+ok(cm.json.trace_id && (cm.json.steps || []).map((s) => s.step).join() === "classify,retrieve,generate", "command มี 3 ขั้น classify,retrieve,generate");
+const tr = await call(admin, "GET", `/api/ai/traces/${cm.json.trace_id}`);
+const trSteps = (Array.isArray(tr.json) ? tr.json : tr.json?.steps || tr.json?.calls || []).map((s) => s.step);
+ok(tr.status === 200 && ["classify", "retrieve", "generate"].every((x) => trSteps.includes(x)), `trace ของ command มี 3 ขั้น (${trSteps})`);
+const cf = await call(admin, "POST", "/api/admin/command/confirm", { action: cm.json.action, vehicle_id: cm.json.vehicle_id, reason: cm.json.reason, text: "รถคันที่ 2 เสีย", mode: cm.json.mode, date: today });
+ok(cf.status === 200, `confirm สำเร็จ (${cf.status})`);
+ok((await dash(today)).vehicles.some((v) => !v.active), "confirm แล้วรถถูกปิด");
+await call(admin, "POST", "/api/admin/vehicles/2", { active: true });
 done();

@@ -65,7 +65,7 @@ def propose(body: CommandIn, user: Admin):
     text = (body.text or "").strip()
     if not text:
         raise AppError(400, "พิมพ์คำสั่งก่อน เช่น \"รถคันที่ 2 เสีย\"")
-    return command.propose(text, _d(body.date), user["id"])
+    return command.run_command(text, _d(body.date), user["id"])
 
 
 class ConfirmIn(BaseModel):
@@ -75,6 +75,7 @@ class ConfirmIn(BaseModel):
     text: str = ""
     mode: str = "rules"
     date: str | None = None
+    trace_id: str | None = None
 
 
 @router.post("/api/admin/command/confirm")

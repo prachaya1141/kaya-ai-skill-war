@@ -6,8 +6,10 @@ import { Badge, Button, Card, DateTabs, DemoBadge, AiBadge, Empty, ErrorBox, Loa
 import { api } from "../../lib/api";
 import { useLive, useLoad } from "../../lib/hooks";
 import { kg } from "../../lib/format";
+import AiTrace from "../../components/AiTrace";
+import FinanceCard from "../../components/FinanceCard";
 import type { Meta } from "../../lib/types";
-import type { CommandProposal, Dashboard } from "../../lib/types/B-dash";
+import type { CommandProposal, CommandProposal2, Dashboard } from "../../lib/types/B-dash";
 
 export default function AdminDispatch() {
   const meta = useLoad<Meta>("/api/meta");
@@ -16,7 +18,7 @@ export default function AdminDispatch() {
   const dash = useLoad<Dashboard>(d ? `/api/admin/dashboard?date=${d}` : null);
   const [focus, setFocus] = useState<string | number | undefined>();
   const [text, setText] = useState("");
-  const [prop, setProp] = useState<CommandProposal | null>(null);
+  const [prop, setProp] = useState<(CommandProposal & CommandProposal2) | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -84,26 +86,31 @@ export default function AdminDispatch() {
             <div className="text-xs text-slate-500 mt-1">เส้นทึบ = ช่วงรับ · เส้นประ = ช่วงส่งโรงงาน</div>
           </Card>
           <Card>
-            <div className="font-medium mb-2">สั่งงานด้วยข้อความ <AiBadge source="rules" /></div>
+            <div className="font-medium mb-2">สั่งงานด้วยข้อความ</div>
             <div className="flex gap-2">
               <input className="flex-1 border border-slate-300 rounded-xl px-3 min-h-11" value={text} placeholder='เช่น "รถคันที่ 2 เสีย"'
                 onChange={(e) => setText(e.target.value)} />
-              <Button disabled={busy || !text.trim()} onClick={() => run(async () => setProp(await api.post<CommandProposal>("/api/admin/command", { text, date: d })))}>ส่งคำสั่ง</Button>
+              <Button disabled={busy || !text.trim()} onClick={() => run(async () => setProp(await api.post<CommandProposal & CommandProposal2>("/api/admin/command", { text, date: d })))}>ส่งคำสั่ง</Button>
             </div>
             {prop && (
               <div className="mt-3 rounded-xl bg-slate-50 border p-3 text-sm space-y-2">
-                <div>{prop.explanation} <Badge tone="blue">ไม่ใช่ AI</Badge></div>
+                <div>
+                  <span className="font-medium">ข้อเสนอ (ยังไม่ได้ทำ): </span>{prop.explanation}{" "}
+                  <AiBadge source={((prop.explanation_mode ?? prop.mode) as any)} />
+                </div>
                 {prop.action !== "unknown" && (
                   <div className="flex gap-2">
                     <Button disabled={busy} onClick={() => run(async () => {
-                      await api.post("/api/admin/command/confirm", { ...prop, text, date: d }); setProp(null); setText("");
+                      await api.post("/api/admin/command/confirm", { action: prop.action, vehicle_id: prop.vehicle_id, reason: prop.reason, mode: prop.mode, trace_id: prop.trace_id, text, date: d }); setProp(null); setText("");
                     }, "ดำเนินการตามคำสั่งแล้ว")}>ยืนยัน</Button>
                     <Button variant="secondary" onClick={() => setProp(null)}>ยกเลิก</Button>
                   </div>
                 )}
+                <AiTrace traceId={prop.trace_id} steps={prop.steps as any} title="AI ทำงานอย่างไร (สั่งงาน)" />
               </div>
             )}
           </Card>
+          <FinanceCard date={d} />
           <Card>
             <div className="font-medium mb-2">รถ</div>
             <div className="space-y-2">
