@@ -18,3 +18,13 @@ export interface CommandProposal {
   action: string; vehicle_id: number | null; reason: string; explanation: string; mode: string; date: string;
   steps?: { step: string; model?: string; ms?: number; summary?: string }[]; trace_id?: string | null;
 }
+export interface CommandProposal2 { explanation_mode?: string; impact?: Record<string, number | boolean> }
+export interface FinanceDropoff {
+  id: number; partner_name?: string; vehicle_name?: string; status: string; load_kg?: number | null; amount?: number | null;
+  est_amount?: number | null; flags: string[]; is_demo: boolean;
+}
+export interface Finance {
+  date: string; received: number; member_value: number; margin: number; on_vehicle_kg: number; received_count: number;
+  dropoffs: FinanceDropoff[];
+}
+export interface AiStatus { provider: string; model: string; ok: boolean; problem: string; fix: string }
