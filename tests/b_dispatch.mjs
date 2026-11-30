@@ -12,12 +12,16 @@ ok(rs.status === 200, `reset สำเร็จ (${rs.status})`);
 const meta = (await call(admin, "GET", "/api/meta")).json;
 const today = meta.dates[0].date, tomorrow = meta.dates[1].date;
 
-// 1) รถ 2 คันรับครบ 20 จุดของวันนี้
+// 1) รถ 2 คันรับครบทุกจุดของพรุ่งนี้ (วันนี้ seed จำลองสถานะ "ระหว่างวัน" แล้ว จึงเหลือจุดน้อย)
 await call(admin, "POST", `/api/admin/replan?date=${today}`);
+await call(admin, "POST", `/api/admin/replan?date=${tomorrow}`);
 const p0 = await dash(today);
 const plan0 = p0?.plan ?? p0;
 ok((plan0.routes || []).length === 2, "วันนี้มี 2 เส้นทาง");
-ok(stopsOf(plan0) === 20 && (plan0.dropped || []).length === 0, `รถ 2 คันรับครบ 20 จุด (ได้ ${stopsOf(plan0)})`);
+const pt0 = await dash(tomorrow);
+const planT0 = pt0?.plan ?? pt0;
+const nT = stopsOf(planT0);
+ok(nT >= 10 && (planT0.dropped || []).length === 0, `รถ 2 คันรับครบทุกจุดของพรุ่งนี้ (ได้ ${nT})`);
 
 // 2) แผนพรุ่งนี้แยกจากวันนี้
 const pt = await dash(tomorrow);
@@ -25,11 +29,19 @@ const planT = pt?.plan ?? pt;
 ok(planT.date === tomorrow && plan0.date === today, "แผนแต่ละวันมี date ของตัวเอง");
 ok(stopsOf(planT) !== stopsOf(plan0) || JSON.stringify(planT.routes) !== JSON.stringify(plan0.routes), "แผนพรุ่งนี้ไม่ใช่แผนเดียวกับวันนี้");
 
-// 3) ปิดรถ 1 คัน แล้วมี dropped
+// 3) สร้างคำขอของเองให้เกินความจุรถ 1 คัน (วันที่ seed ไว้ไม่พอ) แล้วปิดรถ 1 คัน ต้องมี dropped
+for (let i = 0; i < 8; i++) {
+  const r = await call(member, "POST", "/api/requests", {
+    pickup_date: tomorrow, window_id: meta.windows[0].id, lat: 13.80 + i * 0.004, lng: 100.56, address: `ทดสอบความจุ ${i + 1}`,
+    bags: [{ letter: "A", size: "L", items: [{ material: "PET", count: 6 }] }, { letter: "B", size: "L", items: [{ material: "PAPER", count: 6 }] }, { letter: "C", size: "L", items: [{ material: "ALU", count: 6 }] }],
+  });
+  ok(r.status === 200 || r.status === 201, `สร้างคำขอทดสอบความจุ ${i + 1} (${r.status})`);
+}
+await sleep(3000);
 const off = await call(admin, "POST", "/api/admin/vehicles/2", { active: false });
 ok(off.status === 200, `ปิดรถคันที่ 2 (${off.status})`);
-await call(admin, "POST", `/api/admin/replan?date=${today}`);
-const p1 = await dash(today);
+await call(admin, "POST", `/api/admin/replan?date=${tomorrow}`);
+const p1 = await dash(tomorrow);
 const plan1 = p1?.plan ?? p1;
 ok((plan1.dropped || []).length > 0, `ปิดรถ 1 คันแล้วมีจุดที่จัดไม่ลง (dropped ${(plan1.dropped || []).length})`);
 ok((plan1.routes || []).every((r) => r.vehicle_id !== 2 || !r.stops?.length), "รถที่ปิดไม่มีจุดรับ");
