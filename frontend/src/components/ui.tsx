@@ -21,7 +21,7 @@ export function Badge({ children, tone = "slate", icon = true }: { children: Rea
   const Ic = icon ? TONE_ICON[tone] : null;
   return (
     <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium ${t}`}>
-      {Ic && <span aria-hidden className="inline-flex scale-75 -ml-1 [&>svg]:h-4 [&>svg]:w-4"><Ic /></span>}{children}
+      {Ic && <span aria-hidden className="inline-flex [&>svg]:h-4 [&>svg]:w-4"><Ic /></span>}{children}
     </span>
   );
 }
