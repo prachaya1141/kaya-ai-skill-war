@@ -1,5 +1,6 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import type { DateInfo } from "../lib/types";
+import { AlertIcon, CheckIcon, CrossIcon, InfoIcon, SparkIcon } from "./icons";
 
 export function Button({ variant = "primary", className = "", ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "secondary" | "danger" | "ghost" }) {
   const v = {
@@ -13,9 +14,25 @@ export function Button({ variant = "primary", className = "", ...p }: ButtonHTML
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
   return <div className={`rounded-2xl bg-white border border-slate-200 shadow-sm p-4 ${className}`}>{children}</div>;
 }
-export function Badge({ children, tone = "slate" }: { children: ReactNode; tone?: "slate" | "green" | "amber" | "red" | "blue" | "violet" }) {
+const TONE_ICON = { slate: null, green: CheckIcon, amber: AlertIcon, red: CrossIcon, blue: InfoIcon, violet: SparkIcon };
+/** ป้ายสถานะ: มีไอคอนตามโทนเสมอ (ไม่พึ่งสีอย่างเดียว) ปิดได้ด้วย icon={false} */
+export function Badge({ children, tone = "slate", icon = true }: { children: ReactNode; tone?: "slate" | "green" | "amber" | "red" | "blue" | "violet"; icon?: boolean }) {
   const t = { slate: "bg-slate-100 text-slate-700", green: "bg-emerald-100 text-emerald-800", amber: "bg-amber-100 text-amber-800", red: "bg-red-100 text-red-800", blue: "bg-sky-100 text-sky-800", violet: "bg-violet-100 text-violet-800" }[tone];
-  return <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${t}`}>{children}</span>;
+  const Ic = icon ? TONE_ICON[tone] : null;
+  return (
+    <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium ${t}`}>
+      {Ic && <span aria-hidden className="inline-flex [&>svg]:h-4 [&>svg]:w-4"><Ic /></span>}{children}
+    </span>
+  );
+}
+const FLAGS: Record<string, [string, "amber" | "red" | "blue"]> = {
+  partial: ["รับบางส่วน", "amber"], mismatch: ["ของไม่ตรงที่แจ้ง", "amber"], weight_diff: ["น้ำหนักต่างจากที่แจ้ง", "amber"],
+  scan_far: ["สแกนไกลจากหมุด", "red"], scan_no_gps: ["สแกนโดยไม่มี GPS", "amber"],
+};
+/** ธงของคำขอ/ใบส่งของ: ไอคอน + ข้อความเสมอ (รหัสธงที่ไม่รู้จักแสดงเป็นข้อความรหัสนั้น) */
+export function FlagBadge({ flag }: { flag: string }) {
+  const [t, tone] = FLAGS[flag] ?? [flag, "amber" as const];
+  return <Badge tone={tone}>ธง: {t}</Badge>;
 }
 export type AiSource = "ai" | "ai_local" | "mock" | "rules" | "manual";
 const AI_LABEL: Record<AiSource, [string, "violet" | "amber" | "slate" | "blue" | "green"]> = {
