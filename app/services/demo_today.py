@@ -10,6 +10,7 @@
 """
 import json
 import logging
+import time
 
 from app.core import db, events
 from app.domain import constants as C
@@ -49,8 +50,24 @@ def _mark_demo(vid, d):
 
 def _deliver_all(vid, d, driver):
     """ส่งใบที่เปิดอยู่ทั้งหมดของรถ: ยืนยันจุด → ชั่ง (= น้ำหนักบนรถ) รับเงินสด → คู่ค้ายืนยันยอด"""
-    for o in db.q("SELECT id, code6, partner_id FROM dropoffs WHERE vehicle_id=? AND date=? AND status='open' ORDER BY id", (vid, d)):
-        dropoff.confirm(driver, o["id"], o["code6"], simulated=True)
+    ids = [o["id"] for o in db.q("SELECT id FROM dropoffs WHERE vehicle_id=? AND date=? AND status='open' ORDER BY id", (vid, d))]
+    for did in ids:
+        # อ่านรหัสสดทุกครั้ง และลองใหม่ 1 ครั้ง กันกรณีแผนเบื้องหลังเพิ่งปรับใบส่งของระหว่างจำลอง
+        for attempt in (0, 1):
+            o = db.one("SELECT id, code6, partner_id, status FROM dropoffs WHERE id=?", (did,))
+            if not o or o["status"] != "open":
+                break
+            try:
+                dropoff.confirm(driver, o["id"], o["code6"], simulated=True)
+                break
+            except Exception:
+                if attempt:
+                    log.warning("จำลองยืนยันใบส่งของ %s ไม่สำเร็จ ข้ามใบนี้", did)
+                    o = None
+                else:
+                    time.sleep(0.3)
+        if not o or o["status"] != "open":
+            continue
         items = [{"material": i["material"], "weighed_kg": i["load_kg"]}
                  for i in db.q("SELECT material, load_kg FROM dropoff_items WHERE dropoff_id=?", (o["id"],))]
         dropoff.receive(driver, o["id"], items, "cash")
