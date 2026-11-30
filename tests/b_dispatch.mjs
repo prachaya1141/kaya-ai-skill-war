@@ -1,0 +1,71 @@
+// ทดสอบการจัดรถ (เขียนล่วงหน้าตาม contract.md รอบ W1 รอรวมงานกับ dispatch จริงของ W2)
+import { BASE, login, call, ok, done } from "./lib.mjs";
+
+const admin = await login("admin");
+const member = await login("member01");
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const stopsOf = (p) => (p?.routes || []).reduce((n, r) => n + (r.stops?.length || 0), 0);
+const dash = async (d) => (await call(admin, "GET", `/api/admin/dashboard?date=${d}`)).json;
+
+const rs = await call(admin, "POST", "/api/admin/reset");
+ok(rs.status === 200, `reset สำเร็จ (${rs.status})`);
+const meta = (await call(admin, "GET", "/api/meta")).json;
+const today = meta.dates[0].date, tomorrow = meta.dates[1].date;
+
+// 1) รถ 2 คันรับครบ 20 จุดของวันนี้
+await call(admin, "POST", `/api/admin/replan?date=${today}`);
+const p0 = await dash(today);
+const plan0 = p0?.plan ?? p0;
+ok((plan0.routes || []).length === 2, "วันนี้มี 2 เส้นทาง");
+ok(stopsOf(plan0) === 20 && (plan0.dropped || []).length === 0, `รถ 2 คันรับครบ 20 จุด (ได้ ${stopsOf(plan0)})`);
+
+// 2) แผนพรุ่งนี้แยกจากวันนี้
+const pt = await dash(tomorrow);
+const planT = pt?.plan ?? pt;
+ok(planT.date === tomorrow && plan0.date === today, "แผนแต่ละวันมี date ของตัวเอง");
+ok(stopsOf(planT) !== stopsOf(plan0) || JSON.stringify(planT.routes) !== JSON.stringify(plan0.routes), "แผนพรุ่งนี้ไม่ใช่แผนเดียวกับวันนี้");
+
+// 3) ปิดรถ 1 คัน แล้วมี dropped
+const off = await call(admin, "POST", "/api/admin/vehicles/2", { active: false });
+ok(off.status === 200, `ปิดรถคันที่ 2 (${off.status})`);
+await call(admin, "POST", `/api/admin/replan?date=${today}`);
+const p1 = await dash(today);
+const plan1 = p1?.plan ?? p1;
+ok((plan1.dropped || []).length > 0, `ปิดรถ 1 คันแล้วมีจุดที่จัดไม่ลง (dropped ${(plan1.dropped || []).length})`);
+ok((plan1.routes || []).every((r) => r.vehicle_id !== 2 || !r.stops?.length), "รถที่ปิดไม่มีจุดรับ");
+await call(admin, "POST", "/api/admin/vehicles/2", { active: true });
+
+// 4) SSE: request_created ทันที plan_updated ภายใน 10 วินาที
+const tok = admin;
+const seen = {};
+const ac = new AbortController();
+const t0 = Date.now();
+(async () => {
+  try {
+    const res = await fetch(`${BASE}/api/events?token=${tok}`, { signal: ac.signal });
+    const dec = new TextDecoder();
+    let buf = "";
+    for await (const chunk of res.body) {
+      buf += dec.decode(chunk, { stream: true });
+      let i;
+      while ((i = buf.indexOf("\n\n")) >= 0) {
+        const block = buf.slice(0, i); buf = buf.slice(i + 2);
+        const ev = /^event: (.+)$/m.exec(block)?.[1];
+        if (ev && !(ev in seen)) seen[ev] = Date.now() - t0;
+      }
+    }
+  } catch {}
+})();
+await sleep(500);
+const win = meta.windows[meta.windows.length - 1].id;
+const t1 = Date.now();
+const rq = await call(member, "POST", "/api/requests", {
+  pickup_date: tomorrow, window_id: win, lat: 13.8, lng: 100.55, address: "ทดสอบ ลาดพร้าว",
+  bags: [{ letter: "A", size: "M", items: [{ material: "PET", count: 6 }] }],
+});
+ok(rq.status === 200 || rq.status === 201, `สมาชิกแจ้งรับ (${rq.status})`);
+for (let i = 0; i < 12 && !("plan_updated" in seen && "request_created" in seen); i++) await sleep(1000);
+ac.abort();
+ok("request_created" in seen && seen.request_created - (t1 - t0) < 2000, "ผู้ดูแลได้ SSE request_created ทันที");
+ok("plan_updated" in seen && seen.plan_updated - (t1 - t0) < 10000, "ผู้ดูแลได้ SSE plan_updated ภายใน 10 วินาที");
+done();
