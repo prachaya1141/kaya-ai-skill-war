@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import Shell from "../../components/Shell";
 import MapView from "../../components/MapView";
 import AiTrace from "../../components/AiTrace";
+import { CameraIcon } from "../../components/icons";
 import { AiBadge, Badge, Button, Card, DateTabs, ErrorBox, Loading, type AiSource } from "../../components/ui";
 import { api, ApiError } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
@@ -41,6 +42,8 @@ export default function MemberNew() {
   const [address, setAddress] = useState("");
   const [allowTraining, setAllowTraining] = useState(true);
   const [sending, setSending] = useState(false);
+  const addFiles = (list: FileList | null) => setFiles((prev) => [...prev, ...Array.from(list ?? []).filter((f) => f.type.startsWith("image/"))].slice(0, 8));
+  const [drag, setDrag] = useState(false);
   const urls = useMemo(() => files.map((f) => URL.createObjectURL(f)), [files]);
   const alive = useRef(true);
   useEffect(() => () => { alive.current = false; }, []);
@@ -157,6 +160,7 @@ export default function MemberNew() {
   }
 
   const [easy] = useEasy();
+  const full = busy || files.length >= 8;
   return (
     <Shell role="member" title="แจ้งรับขยะ">
       <div data-testid="page-member-new" className={`space-y-4 p-3 max-w-2xl mx-auto${easy ? " easy" : ""}`}>
@@ -174,9 +178,17 @@ export default function MemberNew() {
           <Card className="space-y-3">
             <div className="font-semibold">ถ่ายรูปถุงรีไซเคิล</div>
             <p className="text-sm text-slate-600">{easy ? "ถ่ายรูปถุงขยะ AI จะช่วยนับให้ คุณตรวจและแก้เลขได้" : "แนบรูปถุงหรือกองของที่จะให้รับ AI จะแยกถุงและนับชิ้นให้ แล้วคุณตรวจและแก้ได้"}</p>
-            <input data-testid="photo-input" type="file" accept="image/*" multiple capture="environment" disabled={busy}
-              onChange={(e) => setFiles(Array.from(e.target.files ?? []).slice(0, 8))}
-              className="block w-full text-sm file:mr-3 file:rounded-xl file:border-0 file:bg-emerald-600 file:px-4 file:py-2 file:text-white" />
+            <label data-testid="photo-drop"
+              onDragOver={(e) => { e.preventDefault(); if (!full) setDrag(true); }}
+              onDragLeave={() => setDrag(false)}
+              onDrop={(e) => { e.preventDefault(); setDrag(false); if (!full) addFiles(e.dataTransfer.files); }}
+              className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed px-4 py-8 text-center transition-colors duration-150 ease-out focus-within:ring-2 focus-within:ring-emerald-600 focus-within:ring-offset-2 ${drag ? "border-emerald-600 bg-emerald-100" : "border-emerald-400 bg-emerald-50 hover:border-emerald-600 hover:bg-emerald-100/70"} ${full ? "pointer-events-none opacity-50" : ""}`}>
+              <span aria-hidden className="grid size-14 place-items-center rounded-2xl bg-emerald-600 text-white shadow-sm [&>svg]:h-7 [&>svg]:w-7"><CameraIcon /></span>
+              <span className="font-semibold text-slate-900">{easy ? "แตะเพื่อถ่ายรูปถุงขยะ" : "แตะเพื่อถ่ายรูปหรือเลือกรูป"}</span>
+              <span className="text-sm text-slate-600">แนบได้หลายรูปพร้อมกัน (สูงสุด 8 รูป · {files.length}/8) ไม่บังคับเปิดกล้อง หรือลากไฟล์มาวาง</span>
+              <input data-testid="photo-input" type="file" accept="image/*" multiple disabled={full} className="sr-only"
+                onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
+            </label>
             {files.length > 0 && (
               <div className="flex gap-2 overflow-x-auto">
                 {urls.map((u, i) => <img key={u} src={u} alt={`รูป ${i + 1}`} className="h-24 rounded-xl border object-cover" />)}
