@@ -4,38 +4,44 @@
     "title": "เตรียมกระป๋องอะลูมิเนียม",
     "materials": [
       "ALU"
-    ]
+    ],
+    "source": "แนวทางทั่วไป"
   },
   {
     "file": "bag-size.md",
     "title": "ขนาดถุงและการนับหน่วย",
-    "materials": []
+    "materials": [],
+    "source": "docs/starter-prompt.md ข้อ 5"
   },
   {
     "file": "cardboard.md",
     "title": "เตรียมกล่องกระดาษลัง",
     "materials": [
       "CARDBOARD"
-    ]
+    ],
+    "source": "แนวทางทั่วไป"
   },
   {
     "file": "fleet-sizing.md",
     "title": "การประมาณจำนวนรถของเฟสแรกที่ลาดพร้าว",
-    "materials": []
+    "materials": [],
+    "source": "docs/reference/yaek-took-pilot-districts.html (สมมติฐานในเอกสาร ไม่ใช่ข้อมูลภาคสนาม)"
   },
   {
     "file": "glass.md",
     "title": "เตรียมขวดแก้ว",
     "materials": [
       "GLASS"
-    ]
+    ],
+    "source": "แนวทางทั่วไป"
   },
   {
     "file": "hdpe.md",
     "title": "เตรียมขวดพลาสติกขุ่น (HDPE)",
     "materials": [
       "HDPE"
-    ]
+    ],
+    "source": "แนวทางทั่วไป"
   },
   {
     "file": "mixed-bag.md",
@@ -49,51 +55,59 @@
       "ALU",
       "STEEL",
       "GLASS"
-    ]
+    ],
+    "source": "แนวทางทั่วไป"
   },
   {
     "file": "other_pl.md",
     "title": "เตรียมพลาสติกอื่น ๆ",
     "materials": [
       "OTHER_PL"
-    ]
+    ],
+    "source": "แนวทางทั่วไป"
   },
   {
     "file": "paper.md",
     "title": "เตรียมกระดาษ",
     "materials": [
       "PAPER"
-    ]
+    ],
+    "source": "แนวทางทั่วไป"
   },
   {
     "file": "pet.md",
     "title": "เตรียมขวดพลาสติกใส (PET)",
     "materials": [
       "PET"
-    ]
+    ],
+    "source": "แนวทางทั่วไป"
   },
   {
     "file": "pilot-districts.md",
     "title": "เขตนำร่องที่แนะนำ",
-    "materials": []
+    "materials": [],
+    "source": "docs/reference/yaek-took-pilot-districts.html (สถิติ กทม. ปี 2566)"
   },
   {
     "file": "pricing-note.md",
     "title": "ราคารับซื้อและส่วนต่าง",
-    "materials": []
+    "materials": [],
+    "source": "docs/starter-prompt.md ข้อ 11 และ app/domain/sample_config.py"
   },
   {
     "file": "reject.md",
     "title": "ของที่รับไม่ได้และเหตุผล",
     "materials": [
       "REJECT"
-    ]
+    ],
+    "source": "แนวทางทั่วไป"
   },
   {
     "file": "steel.md",
     "title": "เตรียมกระป๋องเหล็ก",
     "materials": [
       "STEEL"
-    ]
+    ],
+    "source": "แนวทางทั่วไป"
   }
 ]

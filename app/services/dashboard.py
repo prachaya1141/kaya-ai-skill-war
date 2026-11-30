@@ -1,6 +1,10 @@
 """ตัวประกอบข้อมูลแดชบอร์ดจัดรถ (บริสุทธิ์ ไม่แตะฐานข้อมูล) · W2 เติมส่วนอ่านฐานข้อมูล"""
 import json
 
+from app.core import clock, db
+from app.core.errors import AppError
+from app.services import dispatch
+
 STATUS_TH = {"pending": "รอจัดรถ", "confirmed": "ยืนยันแล้ว", "picked": "รับแล้ว", "delivered": "ส่งแล้ว"}
 
 
@@ -67,3 +71,37 @@ def build(plan, requests, vehicles, d):
             "checks": plan.get("checks") or {"ok": True, "problems": [], "notes": []},
             "lines": lines, "factory_pins": factory_pins, "dropped": plan.get("dropped") or [],
             "requests": rows, "review": review}
+
+
+# ---------- ส่วนอ่านฐานข้อมูล (W2) ----------
+def _vehicles():
+    return db.q("SELECT id,name,plate,capacity_units,color,active,inactive_reason FROM vehicles ORDER BY id")
+
+
+def load(d=None):
+    d = str(d or clock.today())
+    plan = dispatch.latest_plan(d)
+    vehicles = _vehicles()
+    reqs = db.q(
+        "SELECT r.*, u.display_name AS member_name, "
+        "(SELECT COUNT(*) FROM bags b WHERE b.request_id=r.id) AS bag_count "
+        "FROM requests r LEFT JOIN users u ON u.id=r.user_id WHERE r.date=? ORDER BY r.id", (d,))
+    out = build(plan, reqs, vehicles, d)
+    for r in out["requests"]:
+        q = next((x for x in reqs if x["id"] == r["id"]), {})
+        r["lat"], r["lng"], r["created_at"] = q.get("lat"), q.get("lng"), q.get("created_at")
+    out["plan"] = plan
+    out["has_plan"] = bool(plan)
+    out["vehicles"] = [{**v, "active": bool(v["active"])} for v in vehicles]
+    out["depot"] = None
+    return out
+
+
+def set_vehicle(vehicle_id, active, reason=""):
+    v = db.one("SELECT * FROM vehicles WHERE id=?", (vehicle_id,))
+    if not v:
+        raise AppError(404, "ไม่พบรถคันนี้ ตรวจหมายเลขรถแล้วลองใหม่")
+    db.run("UPDATE vehicles SET active=?, inactive_reason=? WHERE id=?",
+           (1 if active else 0, None if active else (reason or "ผู้ดูแลปิดรถ"), vehicle_id))
+    db.kv_set("data_version_vehicles", clock.now().isoformat())
+    return {**v, "active": bool(active)}
