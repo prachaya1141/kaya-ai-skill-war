@@ -52,3 +52,15 @@ export interface RequestDetailT extends RequestSummary {
   confirmed_at?: string | null; picked_at?: string | null; delivered_at?: string | null;
   lat: number; lng: number;
 }
+
+export interface TraceRow {
+  trace_id: string; created_at: string; user_id?: number | null; total_ms?: number; ok?: boolean; steps: TraceStep[];
+}
+
+export interface AiSettings { enabled: boolean; local: boolean; cloud: boolean; collect: boolean; auto_approve: boolean; hints: boolean; fewshot: number }
+
+export interface TrainingSample {
+  id: number; photo_id?: number | null; request_id?: number | null; created_at?: string; ai_mode?: string | null; ai_model?: string | null;
+  edited?: number | boolean; verified?: number | boolean; approved?: number | boolean; used_count?: number;
+  label_json?: any; summary?: string | null;
+}
